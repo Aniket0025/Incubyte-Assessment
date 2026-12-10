@@ -1,81 +1,151 @@
-# Event Ticket Booking System (MERN)
+# Marquee Box Office — Event Ticket Booking System (MERN)
 
-Full-stack Event Ticket Booking System built using the **MERN** stack (MongoDB, Express.js, React, Node.js) with Tailwind CSS, following **Test-Driven Development (TDD)** and **SOLID** principles.
+Full-stack **Event Ticket Booking System** built using the **MERN** stack (MongoDB, Express.js, React, Node.js) with **Tailwind CSS** and **Vite**, developed with **Test-Driven Development (TDD)** and **SOLID** architectural principles.
+
+---
+
+## Features & Business Rules
+
+### Patron & Authentication Flows
+- JWT-based user registration (`POST /api/auth/register`) and login (`POST /api/auth/login`) with `bcryptjs` password hashing.
+- Role-based access control separating standard patrons (`user`) and administrators (`admin`).
+
+### Events Management & Discovery
+- **Upcoming Events Dashboard**: Lists upcoming events (`dateTime > now`) sorted chronologically.
+- **Multi-Criteria Search (`GET /api/events/search`)**: Filter by `name`, `venue`, `category`, date range (`startDate`, `endDate`), and price range (`minPrice`, `maxPrice`).
+- **Unique Event Code Enforcement**: Rejects creating or updating an event with a duplicate `eventCode` (`409 Conflict`).
+- **Admin Studio (`/admin`)**: Create, update, and delete events, plus replenish seats (`POST /api/events/:id/add-seats`).
+
+### Ticket Bookings & Cancellations
+- **Whole-Number Seat Validation**: Rejects fractional, zero, negative, or over-capacity ticket requests (`400` / `409`) without mutating `seatsAvailable`.
+- **Past-Event Guard**: Rejects bookings for events whose `dateTime` has already passed.
+- **Atomic Seat Inventory**: Uses conditional MongoDB updates (`seatsAvailable >= tickets`) to prevent overbooking.
+- **Booking Ledger Snapshot**: Records `user`, `event`, `tickets`, `totalPrice` (`ticketPrice` at booking time × `tickets`), `bookedAt`, and `status` (`confirmed` | `cancelled`).
+- **Pre-Event Owner Cancellation**: Only the booking owner can cancel, only before the event begins; marks booking `cancelled`, restores seats to `seatsAvailable`, and prevents double cancellation.
+
+---
 
 ## Project Structure
 
 ```text
 .
-├── client/                     # React + Vite + Tailwind CSS frontend (SPA)
+├── AGENTS.md                   # Engineering, TDD, .env, UI, and Git rules
+├── PRD.md                      # Product Requirements Document
+├── TASKS.md                    # Phase-wise execution roadmap
+├── client/                     # React + Vite + Tailwind CSS SPA
+│   ├── .env.example
 │   └── src/
-│       ├── api/                # Axios client & endpoint modules (auth, events, bookings)
-│       ├── components/
-│       │   ├── admin/          # Admin event CRUD & add-seats UI
-│       │   ├── auth/           # Login & registration forms
-│       │   ├── bookings/       # Booking cards & list
-│       │   ├── common/         # Shared UI components & route guards
-│       │   └── events/         # Event cards, search/filter bar, booking modal
-│       ├── context/            # AuthContext (JWT, user, role)
-│       ├── hooks/              # Custom React hooks
-│       ├── pages/              # Route-level pages (Dashboard, Login, Register, My Bookings, Admin)
-│       ├── tests/              # Frontend tests
-│       └── utils/              # Formatting & event status helpers
-├── server/                     # Node.js + Express + MongoDB backend (REST API)
+│       ├── api/                # Axios client (VITE_API_URL + JWT interceptor)
+│       ├── components/         # admin/, auth/, bookings/, common/, events/
+│       ├── context/            # AuthContext (token, user, role)
+│       ├── hooks/              # useAuth
+│       ├── pages/              # HomePage, LoginPage, RegisterPage, MyBookingsPage, AdminDashboardPage
+│       ├── tests/              # Vitest + React Testing Library component tests
+│       └── utils/              # Formatters & event/booking state guards
+├── server/                     # Node.js + Express + MongoDB REST API
+│   ├── .env.example
 │   ├── src/
-│   │   ├── config/             # DB connection & environment config
-│   │   ├── controllers/        # HTTP handlers (thin layer)
-│   │   ├── middlewares/        # Auth (JWT), Admin role guard, validation, error handling
+│   │   ├── config/             # Centralized dotenv validation & Mongoose connection
+│   │   ├── controllers/        # Thin HTTP request/response handlers
+│   │   ├── middlewares/        # JWT auth, Admin role guard, validation, error handler
 │   │   ├── models/             # Mongoose schemas (User, Event, Booking)
-│   │   ├── repositories/       # Data access layer
-│   │   ├── routes/             # API route definitions (/api/auth, /api/events, /api/bookings)
-│   │   ├── services/           # Business logic & rules
-│   │   ├── utils/              # Custom errors, async wrapper, JWT helpers
-│   │   └── validators/         # Request validation rules
+│   │   ├── repositories/       # Data access & atomic MongoDB operations
+│   │   ├── routes/             # /api/auth, /api/events, /api/bookings
+│   │   ├── scripts/            # Env-driven seed script (`npm run seed`)
+│   │   ├── services/           # Pure business rules
+│   │   ├── utils/              # AppError, asyncHandler, token.util
+│   │   └── validators/         # Payload validation
 │   └── tests/
-│       ├── setup/              # Test DB setup
-│       ├── unit/               # Service & business rule unit tests
-│       └── integration/        # API endpoint integration tests
-├── docs/
-│   └── screenshots/            # Application screenshots
-├── prompts/                    # Unedited AI chat history exports (assessment deliverable)
-└── README.md
+│       ├── setup/              # Jest globalSetup/globalTeardown + testDb isolation
+│       ├── unit/               # AuthService, EventService, BookingService unit tests
+│       └── integration/        # Supertest API endpoint integration tests
+├── docs/screenshots/           # Application screenshots
+└── prompts/                    # Unedited AI chat history exports (mandatory deliverable)
 ```
+
+---
+
+## API Reference
+
+| Endpoint | Method | Access | Description |
+| --- | --- | --- | --- |
+| `/api/auth/register` | `POST` | Public | Register a new patron account |
+| `/api/auth/login` | `POST` | Public | Authenticate user and receive JWT |
+| `/api/events` | `GET` | Authenticated | List upcoming events (`?includePast=true` for Admin) |
+| `/api/events/search` | `GET` | Authenticated | Search by `name`, `venue`, `category`, `startDate`, `endDate`, `minPrice`, `maxPrice` |
+| `/api/events` | `POST` | Admin | Create a new event |
+| `/api/events/:id` | `PUT` | Admin | Update event details |
+| `/api/events/:id` | `DELETE` | Admin | Delete an event |
+| `/api/events/:id/book` | `POST` | Authenticated | Book `{ "tickets": N }` seats |
+| `/api/events/:id/add-seats` | `POST` | Admin | Add `{ "seats": N }` seats |
+| `/api/bookings/me` | `GET` | Authenticated | Get logged-in user's bookings |
+| `/api/bookings/:id/cancel` | `POST` | Owner | Cancel booking and restore seats |
+
+---
 
 ## Setup & Run Locally
 
 ### Prerequisites
-- Node.js (v18+ recommended)
-- MongoDB (local instance or MongoDB Atlas URI)
+- Node.js `v18+` (verified on `v24.18.0`)
+- Running MongoDB instance (`mongodb://localhost:27017` or MongoDB Atlas)
 
 ### 1. Backend (`server/`)
 ```bash
 cd server
 cp .env.example .env
-# Update MONGO_URI and JWT_SECRET in .env
+# Edit server/.env and configure MONGO_URI, JWT_SECRET, and SEED_ADMIN_* values
 npm install
-npm run dev
+npm run seed   # Optional: seeds admin user + 5 sample events using server/.env values
+npm run dev    # Starts API on http://localhost:5000
 ```
 
 ### 2. Frontend (`client/`)
 ```bash
 cd client
 cp .env.example .env
+# Ensure VITE_API_URL=http://localhost:5000/api in client/.env
 npm install
-npm run dev
+npm run dev    # Starts Vite SPA on http://localhost:5173
 ```
 
-## Running Tests & Test Report
-```bash
-# Backend tests
-cd server && npm test
+---
 
-# Frontend tests
-cd client && npm test
-```
-> _Add test suite output/report summary here once tests are implemented._
+## Test Report
+
+### Backend Suite (`cd server && npm run test:coverage`)
+- **Test Suites**: **7 passed, 7 total**
+- **Tests**: **54 passed, 54 total**
+  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`
+  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`
+- **Coverage Summary**:
+  - Statements: **88.06%**
+  - Branches: **66.05%**
+  - Functions: **97.14%**
+  - Lines: **88.83%** (`services`: **93.22%**, `models`: **100%**, `routes`: **100%**, `controllers`: **100%**)
+
+### Frontend Suite (`cd client && npm test`)
+- **Test Files**: **3 passed, 3 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`)
+- **Tests**: **7 passed, 7 total**
+- **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
+
+---
 
 ## Screenshots
-> _Add screenshots of the application in `docs/screenshots/` and embed them here._
+> Add final UI screenshots (Upcoming Events Dashboard, Reserve Tickets Modal, My Bookings, Admin Studio) into `docs/screenshots/` and embed them here.
+
+---
 
 ## My AI Usage
-> _Document the AI tools used, how they were used across the workflow, and reflections on their impact._
+
+### AI Tools Used
+- **Antigravity (Google DeepMind coding assistant)** inside the local workspace.
+
+### How AI Was Used
+1. **Requirements & Architecture Planning**: Analyzed `Event Ticket Booking System Incubyte Assessment.pdf` and authored `AGENTS.md`, `PRD.md`, and `TASKS.md` to define the layered backend (`routes` → `validators` → `controllers` → `services` → `repositories` → `models`), `.env` security boundaries, and a custom **Editorial Box Office** visual palette (`#FAF7F2`, `#181615`, `#C84B31`, `#1E4D3B`).
+2. **TDD Red-Green-Refactor Implementation**: Generated failing unit and Supertest integration tests first for Authentication, Events, and Bookings (`test(...)` commits), verified the expected RED failures, implemented minimal SOLID services/repositories/controllers to turn tests GREEN, and refactored Mongoose queries to remove deprecation warnings.
+3. **Frontend Implementation & Component Tests**: Built the React + Tailwind SPA (`AuthContext`, Axios `.env` client, ticket-stub event cards, multi-criteria search/filters, booking modal, cancellation ledger, and Admin Studio) alongside Vitest + React Testing Library component tests.
+4. **Debugging Environment Issues**: Diagnosed and fixed the Jest VM realm cross-context BSON error with Mongoose 9 on Node 24 by configuring `--experimental-vm-modules` and Jest `globalSetup`/`globalTeardown` for fast isolated `mongodb-memory-server` execution.
+
+### Reflection on AI Impact
+- Using AI structured through an explicit `AGENTS.md` + `PRD.md` + `TASKS.md` workflow accelerated boilerplate setup while preserving strict TDD discipline—every backend business rule was verified by a failing test before implementation.
+- Reviewing AI-generated code and test output caught real integration issues early (such as a relative import path bug in `BookingCard.jsx` caught immediately by Vitest, and Mongoose 9 deprecation warnings caught by Jest output).
