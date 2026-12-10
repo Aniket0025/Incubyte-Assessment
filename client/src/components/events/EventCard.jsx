@@ -1,0 +1,87 @@
+import { Calendar, MapPin, Ticket } from 'lucide-react';
+import StatusBadge from '../common/StatusBadge';
+import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
+
+export default function EventCard({ event, onBook }) {
+  const started = isEventStarted(event.dateTime);
+  const soldOut = isSoldOut(event.seatsAvailable);
+  const disabled = started || soldOut;
+
+  const getAvailabilityBadge = () => {
+    if (started) return <StatusBadge tone="stone">Event Started</StatusBadge>;
+    if (soldOut) return <StatusBadge tone="crimson">Sold Out</StatusBadge>;
+    if (event.seatsAvailable <= 10) {
+      return (
+        <StatusBadge tone="amber" mono>
+          Only {event.seatsAvailable} left
+        </StatusBadge>
+      );
+    }
+    return (
+      <StatusBadge tone="pine" mono>
+        {event.seatsAvailable} seats open
+      </StatusBadge>
+    );
+  };
+
+  return (
+    <article className="group relative flex flex-col justify-between rounded-xl border border-[#E5DDD0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFC3B0] hover:shadow-md">
+      <div className="p-5">
+        <div className="flex items-center justify-between gap-2">
+          <span className="rounded-md bg-[#F2EDE4] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C554E]">
+            {event.category}
+          </span>
+          <span className="font-mono text-xs font-medium text-[#5C554E] tabular-nums">
+            {event.eventCode}
+          </span>
+        </div>
+
+        <h3 className="font-display mt-3.5 text-xl leading-snug font-semibold text-[#181615]">
+          {event.name}
+        </h3>
+
+        <div className="mt-3.5 space-y-2 text-sm text-[#5C554E]">
+          <div className="flex items-start gap-2">
+            <MapPin className="mt-0.5 h-4 w-4 shrink-0 text-[#C84B31]" />
+            <span>{event.venue}</span>
+          </div>
+          <div className="flex items-start gap-2">
+            <Calendar className="mt-0.5 h-4 w-4 shrink-0 text-[#5C554E]" />
+            <span className="font-mono text-xs leading-5 tabular-nums">
+              {formatEventDate(event.dateTime)}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      {/* Tactile ticket-stub perforated divider */}
+      <div className="relative flex items-center">
+        <span className="absolute -left-2 h-4 w-4 rounded-full border-r border-[#E5DDD0] bg-[#FAF7F2]" />
+        <div className="w-full border-t border-dashed border-[#D8CEBE]" />
+        <span className="absolute -right-2 h-4 w-4 rounded-full border-l border-[#E5DDD0] bg-[#FAF7F2]" />
+      </div>
+
+      <div className="flex items-center justify-between gap-3 bg-[#FCFBF8] px-5 py-4 rounded-b-xl">
+        <div>
+          <div className="flex items-baseline gap-1">
+            <span className="font-mono text-xl font-semibold text-[#181615] tabular-nums">
+              {formatCurrency(event.ticketPrice)}
+            </span>
+            <span className="text-xs text-[#5C554E]">/ seat</span>
+          </div>
+          <div className="mt-1.5">{getAvailabilityBadge()}</div>
+        </div>
+
+        <button
+          type="button"
+          disabled={disabled}
+          onClick={() => onBook(event)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C84B31] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#A83B24] disabled:cursor-not-allowed disabled:bg-[#E5DDD0] disabled:text-[#6E6A65]"
+        >
+          <Ticket className="h-4 w-4" />
+          {started ? 'Closed' : soldOut ? 'Sold Out' : 'Book'}
+        </button>
+      </div>
+    </article>
+  );
+}
