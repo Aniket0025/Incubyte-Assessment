@@ -1,0 +1,53 @@
+export const EVENT_CATEGORIES = ['concert', 'conference', 'sports', 'theatre'];
+
+export const formatCurrency = (amount) => {
+  return new Intl.NumberFormat('en-US', {
+    style: 'currency',
+    currency: 'USD',
+    minimumFractionDigits: 0,
+    maximumFractionDigits: 2,
+  }).format(Number(amount || 0));
+};
+
+export const formatEventDate = (isoDate) => {
+  if (!isoDate) return 'TBA';
+  const date = new Date(isoDate);
+  return new Intl.DateTimeFormat('en-US', {
+    weekday: 'short',
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+  }).format(date);
+};
+
+export const formatShortDate = (isoDate) => {
+  if (!isoDate) return '';
+  return new Intl.DateTimeFormat('en-US', {
+    month: 'short',
+    day: 'numeric',
+    year: 'numeric',
+  }).format(new Date(isoDate));
+};
+
+export const isEventStarted = (dateTime) => {
+  return new Date(dateTime) <= new Date();
+};
+
+export const isSoldOut = (seatsAvailable) => {
+  return Number(seatsAvailable) <= 0;
+};
+
+export const canCancelBooking = (booking) => {
+  if (!booking || booking.status !== 'confirmed') return false;
+  if (!booking.event?.dateTime) return false;
+  return !isEventStarted(booking.event.dateTime);
+};
+
+export const toDateTimeLocalInput = (isoDate) => {
+  if (!isoDate) return '';
+  const date = new Date(isoDate);
+  const pad = (n) => String(n).padStart(2, '0');
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+};
