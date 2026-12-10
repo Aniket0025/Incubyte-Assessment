@@ -1,0 +1,225 @@
+import { useCallback, useEffect, useState } from 'react';
+import { Plus } from 'lucide-react';
+import { eventApi } from '../api/eventApi';
+import { extractErrorMessage } from '../api/axiosClient';
+import AdminEventTable from '../components/admin/AdminEventTable';
+import EventFormModal from '../components/admin/EventFormModal';
+import AddSeatsModal from '../components/admin/AddSeatsModal';
+import Modal from '../components/common/Modal';
+import Toast from '../components/common/Toast';
+
+export default function AdminDashboardPage() {
+  const [events, setEvents] = useState([]);
+  const [loading, setLoading] = useState(true);
+
+  const [formOpen, setFormOpen] = useState(false);
+  const [editingEvent, setEditingEvent] = useState(null);
+  const [formSubmitting, setFormSubmitting] = useState(false);
+  const [formError, setFormError] = useState('');
+
+  const [seatsTarget, setSeatsTarget] = useState(null);
+  const [seatsSubmitting, setSeatsSubmitting] = useState(false);
+  const [seatsError, setSeatsError] = useState('');
+
+  const [deleteTarget, setDeleteTarget] = useState(null);
+  const [deleting, setDeleting] = useState(false);
+
+  const [toast, setToast] = useState(null);
+
+  const loadEvents = useCallback(async () => {
+    setLoading(true);
+    try {
+      const data = await eventApi.getUpcoming({ includePast: true });
+      setEvents(data);
+    } catch (error) {
+      setToast({ type: 'error', message: extractErrorMessage(error, 'Failed to load events') });
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    loadEvents();
+  }, [loadEvents]);
+
+  const handleSaveEvent = async (payload) => {
+    setFormError('');
+    setFormSubmitting(true);
+    try {
+      if (editingEvent) {
+        const updated = await eventApi.update(editingEvent._id, payload);
+        setEvents((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
+        setToast({ type: 'success', message: `Updated "${updated.name}".` });
+      } else {
+        const created = await eventApi.create(payload);
+        setEvents((prev) => [created, ...prev]);
+        setToast({ type: 'success', message: `Published "${created.name}" (${created.eventCode}).` });
+      }
+      setFormOpen(false);
+      setEditingEvent(null);
+    } catch (error) {
+      setFormError(extractErrorMessage(error, 'Could not save event'));
+    } finally {
+      setFormSubmitting(false);
+    }
+  };
+
+  const handleAddSeats = async (eventId, seats) => {
+    setSeatsError('');
+    setSeatsSubmitting(true);
+    try {
+      const updated = await eventApi.addSeats(eventId, seats);
+      setEvents((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
+      setSeatsTarget(null);
+      setToast({ type: 'success', message: `Added ${seats} seats to ${updated.eventCode}.` });
+    } catch (error) {
+      setSeatsError(extractErrorMessage(error, 'Failed to add seats'));
+    } finally {
+      setSeatsSubmitting(false);
+    }
+  };
+
+  const handleDeleteEvent = async () => {
+    if (!deleteTarget) return;
+    setDeleting(true);
+    try {
+      await eventApi.remove(deleteTarget._id);
+      setEvents((prev) => prev.filter((e) => e._id !== deleteTarget._id));
+      setDeleteTarget(null);
+      setToast({ type: 'success', message: 'Event removed from box office.' });
+    } catch (error) {
+      setToast({ type: 'error', message: extractErrorMessage(error, 'Failed to delete event') });
+    } finally {
+      setDeleting(false);
+    }
+  };
+
+  const totalSeats = events.reduce((sum, evt) => sum + (evt.seatsAvailable || 0), 0);
+  const soldOutCount = events.filter((evt) => evt.seatsAvailable === 0).length;
+
+  return (
+    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
+      <section className="flex flex-col justify-between gap-4 border-b border-[#E5DDD0] pb-6 sm:flex-row sm:items-end">
+        <div>
+          <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#C84B31]">
+            Admin Studio
+          </p>
+          <h1 className="font-display mt-1.5 text-3xl font-semibold tracking-tight text-[#181615]">
+            Event &amp; Inventory Management
+          </h1>
+          <p className="mt-1 text-sm text-[#5C554E]">
+            Publish performances, edit schedules, remove listings, and replenish seats.
+          </p>
+        </div>
+
+        <button
+          type="button"
+          onClick={() => {
+            setEditingEvent(null);
+            setFormError('');
+            setFormOpen(true);
+          }}
+          className="inline-flex items-center gap-2 self-start rounded-lg bg-[#C84B31] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#A83B24] sm:self-auto"
+        >
+          <Plus className="h-4 w-4" />
+          Create Event
+        </button>
+      </section>
+
+      <div className="grid gap-4 sm:grid-cols-3">
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
+            Total Listings
+          </p>
+          <p className="font-mono mt-2 text-3xl font-semibold text-[#181615] tabular-nums">
+            {events.length}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
+            Available Seats
+          </p>
+          <p className="font-mono mt-2 text-3xl font-semibold text-[#1E4D3B] tabular-nums">
+            {totalSeats}
+          </p>
+        </div>
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+          <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
+            Sold Out Shows
+          </p>
+          <p className="font-mono mt-2 text-3xl font-semibold text-[#9E2A2B] tabular-nums">
+            {soldOutCount}
+          </p>
+        </div>
+      </div>
+
+      {loading ? (
+        <div className="h-56 animate-pulse rounded-xl border border-[#E5DDD0] bg-white" />
+      ) : (
+        <AdminEventTable
+          events={events}
+          onEdit={(event) => {
+            setEditingEvent(event);
+            setFormError('');
+            setFormOpen(true);
+          }}
+          onAddSeats={(event) => {
+            setSeatsError('');
+            setSeatsTarget(event);
+          }}
+          onDelete={setDeleteTarget}
+        />
+      )}
+
+      <EventFormModal
+        key={editingEvent?._id || (formOpen ? 'create' : 'closed')}
+        isOpen={formOpen}
+        onClose={() => setFormOpen(false)}
+        initialEvent={editingEvent}
+        onSubmit={handleSaveEvent}
+        isSubmitting={formSubmitting}
+        error={formError}
+      />
+
+      <AddSeatsModal
+        key={seatsTarget?._id || 'closed'}
+        event={seatsTarget}
+        isOpen={Boolean(seatsTarget)}
+        onClose={() => setSeatsTarget(null)}
+        onConfirm={handleAddSeats}
+        isSubmitting={seatsSubmitting}
+        error={seatsError}
+      />
+
+      <Modal
+        isOpen={Boolean(deleteTarget)}
+        onClose={() => setDeleteTarget(null)}
+        title="Delete Event"
+        subtitle={deleteTarget?.eventCode}
+      >
+        <p className="text-sm text-[#5C554E]">
+          Permanently remove <strong className="text-[#181615]">{deleteTarget?.name}</strong>? This action cannot be undone.
+        </p>
+        <div className="mt-6 flex justify-end gap-3">
+          <button
+            type="button"
+            onClick={() => setDeleteTarget(null)}
+            className="rounded-lg border border-[#D8CEBE] px-4 py-2 text-sm font-semibold text-[#5C554E] hover:bg-[#F2EDE4]"
+          >
+            Cancel
+          </button>
+          <button
+            type="button"
+            disabled={deleting}
+            onClick={handleDeleteEvent}
+            className="rounded-lg bg-[#9E2A2B] px-4 py-2 text-sm font-semibold text-white hover:bg-[#822223] disabled:opacity-60"
+          >
+            {deleting ? 'Deleting...' : 'Delete Event'}
+          </button>
+        </div>
+      </Modal>
+
+      <Toast toast={toast} onDismiss={() => setToast(null)} />
+    </div>
+  );
+}

@@ -1,0 +1,47 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { describe, it, expect, vi } from 'vitest';
+import EventCard from '../components/events/EventCard';
+
+describe('EventCard', () => {
+  const futureDate = new Date(Date.now() + 7 * 24 * 60 * 60 * 1000).toISOString();
+  const pastDate = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+
+  const baseEvent = {
+    _id: 'evt-1',
+    eventCode: 'CON-2026-01',
+    name: 'Midnight Brass Ensemble',
+    venue: 'Royal Opera Conservatory',
+    category: 'concert',
+    dateTime: futureDate,
+    ticketPrice: 85,
+    seatsAvailable: 40,
+  };
+
+  it('renders event details and enables Book button when seats are available', () => {
+    const onBook = vi.fn();
+    render(<EventCard event={baseEvent} onBook={onBook} />);
+
+    expect(screen.getByText('CON-2026-01')).toBeInTheDocument();
+    expect(screen.getByText('Midnight Brass Ensemble')).toBeInTheDocument();
+    expect(screen.getByText('40 seats open')).toBeInTheDocument();
+
+    const bookBtn = screen.getByRole('button', { name: /book/i });
+    expect(bookBtn).toBeEnabled();
+    fireEvent.click(bookBtn);
+    expect(onBook).toHaveBeenCalledWith(baseEvent);
+  });
+
+  it('disables Book button when event is sold out', () => {
+    render(<EventCard event={{ ...baseEvent, seatsAvailable: 0 }} onBook={vi.fn()} />);
+
+    const soldOutBtn = screen.getByRole('button', { name: /sold out/i });
+    expect(soldOutBtn).toBeDisabled();
+  });
+
+  it('disables Book button when event has already started', () => {
+    render(<EventCard event={{ ...baseEvent, dateTime: pastDate }} onBook={vi.fn()} />);
+
+    const closedBtn = screen.getByRole('button', { name: /closed/i });
+    expect(closedBtn).toBeDisabled();
+  });
+});

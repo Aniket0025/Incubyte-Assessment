@@ -1,0 +1,101 @@
+import { Pencil, PlusCircle, Trash2 } from 'lucide-react';
+import StatusBadge from '../common/StatusBadge';
+import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
+
+export default function AdminEventTable({ events, onEdit, onAddSeats, onDelete }) {
+  if (events.length === 0) {
+    return (
+      <div className="rounded-xl border border-dashed border-[#D8CEBE] bg-white px-6 py-12 text-center text-sm text-[#5C554E]">
+        No events created yet. Click &ldquo;Create Event&rdquo; to publish your first listing.
+      </div>
+    );
+  }
+
+  return (
+    <div className="overflow-hidden rounded-xl border border-[#E5DDD0] bg-white">
+      <div className="overflow-x-auto">
+        <table className="min-w-full divide-y divide-[#E5DDD0] text-left text-sm">
+          <thead className="bg-[#F2EDE4] text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C554E]">
+            <tr>
+              <th className="px-4 py-3.5">Code</th>
+              <th className="px-4 py-3.5">Event &amp; Venue</th>
+              <th className="px-4 py-3.5">Schedule</th>
+              <th className="px-4 py-3.5">Price</th>
+              <th className="px-4 py-3.5">Seats</th>
+              <th className="px-4 py-3.5 text-right">Actions</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-[#E5DDD0]">
+            {events.map((event) => {
+              const started = isEventStarted(event.dateTime);
+              const soldOut = isSoldOut(event.seatsAvailable);
+
+              return (
+                <tr key={event._id} className="transition-colors hover:bg-[#FAF7F2]/70">
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    <span className="font-mono rounded bg-[#F2EDE4] px-2 py-0.5 text-xs font-medium text-[#181615] tabular-nums">
+                      {event.eventCode}
+                    </span>
+                  </td>
+                  <td className="px-4 py-3.5">
+                    <p className="font-semibold text-[#181615]">{event.name}</p>
+                    <p className="text-xs text-[#5C554E]">
+                      {event.venue} &middot; <span className="capitalize">{event.category}</span>
+                    </p>
+                  </td>
+                  <td className="font-mono px-4 py-3.5 text-xs whitespace-nowrap text-[#5C554E] tabular-nums">
+                    {formatEventDate(event.dateTime)}
+                  </td>
+                  <td className="font-mono px-4 py-3.5 text-sm font-semibold whitespace-nowrap text-[#181615] tabular-nums">
+                    {formatCurrency(event.ticketPrice)}
+                  </td>
+                  <td className="px-4 py-3.5 whitespace-nowrap">
+                    {started ? (
+                      <StatusBadge tone="stone">Ended</StatusBadge>
+                    ) : soldOut ? (
+                      <StatusBadge tone="crimson">0 left</StatusBadge>
+                    ) : (
+                      <StatusBadge tone={event.seatsAvailable <= 10 ? 'amber' : 'pine'} mono>
+                        {event.seatsAvailable}
+                      </StatusBadge>
+                    )}
+                  </td>
+                  <td className="px-4 py-3.5 text-right whitespace-nowrap">
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        onClick={() => onAddSeats(event)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#1E4D3B]/30 px-2.5 py-1.5 text-xs font-semibold text-[#1E4D3B] hover:bg-[#1E4D3B] hover:text-white"
+                        title="Add seats"
+                      >
+                        <PlusCircle className="h-3.5 w-3.5" />
+                        Seats
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onEdit(event)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#D8CEBE] px-2.5 py-1.5 text-xs font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+                        title="Edit event"
+                      >
+                        <Pencil className="h-3.5 w-3.5" />
+                        Edit
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => onDelete(event)}
+                        className="inline-flex items-center gap-1 rounded-md border border-[#9E2A2B]/30 px-2.5 py-1.5 text-xs font-semibold text-[#9E2A2B] hover:bg-[#9E2A2B] hover:text-white"
+                        title="Delete event"
+                      >
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
