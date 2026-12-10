@@ -1,0 +1,52 @@
+const Booking = require('../models/Booking');
+
+/**
+ * Data access layer for Booking persistence.
+ */
+class BookingRepository {
+  /**
+   * @param {object} bookingData
+   * @returns {Promise<object>}
+   */
+  async create(bookingData) {
+    return Booking.create(bookingData);
+  }
+
+  /**
+   * Retrieve all bookings belonging to a user with populated event summary.
+   * @param {string} userId
+   * @returns {Promise<object[]>}
+   */
+  async findByUser(userId) {
+    return Booking.find({ user: userId })
+      .populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable')
+      .sort({ bookedAt: -1 });
+  }
+
+  /**
+   * Find a single booking by ID with populated event details.
+   * @param {string} bookingId
+   * @returns {Promise<object|null>}
+   */
+  async findById(bookingId) {
+    return Booking.findById(bookingId).populate(
+      'event',
+      'eventCode name venue category dateTime ticketPrice seatsAvailable'
+    );
+  }
+
+  /**
+   * Atomically transition a confirmed booking to cancelled to prevent double cancellation.
+   * @param {string} bookingId
+   * @returns {Promise<object|null>}
+   */
+  async markCancelledIfConfirmed(bookingId) {
+    return Booking.findOneAndUpdate(
+      { _id: bookingId, status: 'confirmed' },
+      { status: 'cancelled', cancelledAt: new Date() },
+      { returnDocument: 'after' }
+    ).populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable');
+  }
+}
+
+module.exports = BookingRepository;

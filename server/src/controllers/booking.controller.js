@@ -1,0 +1,37 @@
+const asyncHandler = require('../utils/asyncHandler');
+const BookingRepository = require('../repositories/booking.repository');
+const EventRepository = require('../repositories/event.repository');
+const BookingService = require('../services/booking.service');
+
+const bookingService = new BookingService(new BookingRepository(), new EventRepository());
+
+const bookTickets = asyncHandler(async (req, res) => {
+  const booking = await bookingService.bookTickets(
+    req.user.userId,
+    req.params.id,
+    req.body.tickets
+  );
+  res.status(201).json({ success: true, data: booking });
+});
+
+const addSeats = asyncHandler(async (req, res) => {
+  const updatedEvent = await bookingService.addSeats(req.params.id, req.body.seats);
+  res.status(200).json({ success: true, data: updatedEvent });
+});
+
+const getMyBookings = asyncHandler(async (req, res) => {
+  const bookings = await bookingService.getMyBookings(req.user.userId);
+  res.status(200).json({ success: true, data: bookings });
+});
+
+const cancelBooking = asyncHandler(async (req, res) => {
+  const booking = await bookingService.cancelBooking(req.params.id, req.user.userId);
+  res.status(200).json({ success: true, data: booking });
+});
+
+module.exports = {
+  bookTickets,
+  addSeats,
+  getMyBookings,
+  cancelBooking,
+};

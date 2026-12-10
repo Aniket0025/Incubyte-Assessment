@@ -3,7 +3,9 @@ const authenticate = require('../middlewares/auth.middleware');
 const authorizeRoles = require('../middlewares/role.middleware');
 const validate = require('../middlewares/validate.middleware');
 const { validateCreateEventBody, validateUpdateEventBody } = require('../validators/event.validator');
+const { validateBookTicketsBody, validateAddSeatsBody } = require('../validators/booking.validator');
 const eventController = require('../controllers/event.controller');
+const bookingController = require('../controllers/booking.controller');
 
 const router = express.Router();
 
@@ -25,5 +27,13 @@ router.put(
   eventController.updateEvent
 );
 router.delete('/:id', authorizeRoles('admin'), eventController.deleteEvent);
+
+router.post('/:id/book', validate(validateBookTicketsBody), bookingController.bookTickets);
+router.post(
+  '/:id/add-seats',
+  authorizeRoles('admin'),
+  validate(validateAddSeatsBody),
+  bookingController.addSeats
+);
 
 module.exports = router;
