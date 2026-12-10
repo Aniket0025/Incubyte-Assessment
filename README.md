@@ -96,14 +96,14 @@ cp .env.example .env
 # Edit server/.env and configure MONGO_URI, JWT_SECRET, and SEED_ADMIN_* values
 npm install
 npm run seed   # Optional: seeds admin user + 5 sample events using server/.env values
-npm run dev    # Starts API on http://localhost:5000
+npm run dev    # Starts API on http://localhost:5001
 ```
 
 ### 2. Frontend (`client/`)
 ```bash
 cd client
 cp .env.example .env
-# Ensure VITE_API_URL=http://localhost:5000/api in client/.env
+# Ensure VITE_API_URL=http://localhost:5001/api in client/.env
 npm install
 npm run dev    # Starts Vite SPA on http://localhost:5173
 ```
