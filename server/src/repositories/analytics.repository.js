@@ -3,6 +3,7 @@ const Event = require('../models/Event');
 const User = require('../models/User');
 const Ticket = require('../models/Ticket');
 const WaitlistEntry = require('../models/WaitlistEntry');
+const Payment = require('../models/Payment');
 
 /**
  * Aggregation and metrics queries for the Admin Analytics dashboard.
@@ -211,8 +212,105 @@ class AnalyticsRepository {
       tickets: doc.tickets,
       totalPrice: doc.totalPrice,
       status: doc.status,
+      paymentMethod: doc.payment?.method || null,
+      paymentStatus: doc.payment?.paymentStatus || null,
+      transactionId: doc.payment?.transactionId || null,
       bookedAt: doc.bookedAt,
     }));
+  }
+
+  async getPaymentBreakdown() {
+    const [statusRows, methodRows] = await Promise.all([
+      Payment.aggregate([
+        {
+          $group: {
+            _id: '$status',
+            count: { $sum: 1 },
+            amount: { $sum: '$amount' },
+          },
+        },
+      ]),
+      Payment.aggregate([
+        { $match: { status: 'succeeded' } },
+        {
+          $group: {
+            _id: '$method',
+            count: { $sum: 1 },
+            amount: { $sum: '$amount' },
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            method: '$_id',
+            count: 1,
+            amount: { $round: ['$amount', 2] },
+          },
+        },
+        { $sort: { amount: -1 } },
+      ]),
+    ]);
+
+    const refunded = statusRows.find((r) => r._id === 'refunded') || { amount: 0 };
+    const failed = statusRows.find((r) => r._id === 'failed') || { count: 0 };
+
+    return {
+      refundedAmount: Math.round(refunded.amount * 100) / 100,
+      failedPaymentsCount: failed.count,
+      byMethod: methodRows,
+    };
+  }
+
+  async getAttentionEvents(limit = 6) {
+    const now = new Date();
+    const lowSeatEvents = await Event.find({
+      dateTime: { $gt: now },
+      seatsAvailable: { $lte: 10 },
+    })
+      .sort({ seatsAvailable: 1, dateTime: 1 })
+      .limit(limit);
+
+    if (lowSeatEvents.length === 0) return [];
+
+    const eventIds = lowSeatEvents.map((e) => e._id);
+    const waitlistRows = await WaitlistEntry.aggregate([
+      {
+        $match: {
+          event: { $in: eventIds },
+          status: { $in: ['waiting', 'notified'] },
+        },
+      },
+      {
+        $group: {
+          _id: '$event',
+          waitlistCount: { $sum: 1 },
+          requestedSeats: { $sum: '$ticketsRequested' },
+        },
+      },
+    ]);
+
+    const waitlistMap = new Map(
+      waitlistRows.map((row) => [row._id.toString(), row])
+    );
+
+    return lowSeatEvents
+      .map((evt) => {
+        const wl = waitlistMap.get(evt._id.toString()) || {
+          waitlistCount: 0,
+          requestedSeats: 0,
+        };
+        return {
+          eventId: evt._id.toString(),
+          eventCode: evt.eventCode,
+          name: evt.name,
+          category: evt.category,
+          dateTime: evt.dateTime,
+          seatsAvailable: evt.seatsAvailable,
+          waitlistCount: wl.waitlistCount,
+          requestedSeats: wl.requestedSeats,
+        };
+      })
+      .sort((a, b) => b.waitlistCount - a.waitlistCount || a.seatsAvailable - b.seatsAvailable);
   }
 }
 

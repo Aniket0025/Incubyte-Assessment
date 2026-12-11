@@ -26,6 +26,8 @@ class AnalyticsService {
       rawTopEvents,
       bookingTrend,
       recentBookings,
+      paymentSummary,
+      attentionEvents,
     ] = await Promise.all([
       this.analyticsRepository.getBookingTotals(),
       this.analyticsRepository.getEventInventoryTotals(),
@@ -33,7 +35,9 @@ class AnalyticsService {
       this.analyticsRepository.getCategoryBreakdown(),
       this.analyticsRepository.getTopEvents(5),
       this.analyticsRepository.getDailyBookingTrend(14),
-      this.analyticsRepository.getRecentBookings(6),
+      this.analyticsRepository.getRecentBookings(8),
+      this.analyticsRepository.getPaymentBreakdown(),
+      this.analyticsRepository.getAttentionEvents(6),
     ]);
 
     const totalBookingsCount =
@@ -68,9 +72,13 @@ class AnalyticsService {
         ticketsCheckedIn: operationalCounts.ticketsCheckedIn,
         validTicketsPendingEntry: operationalCounts.validTicketsPendingEntry,
         averageEventRating: inventoryTotals.avgRating,
+        refundedAmount: paymentSummary?.refundedAmount || 0,
+        failedPaymentsCount: paymentSummary?.failedPaymentsCount || 0,
       },
       revenueByCategory,
+      paymentBreakdown: paymentSummary?.byMethod || [],
       topEvents,
+      attentionEvents,
       bookingTrend,
       recentBookings,
     };
