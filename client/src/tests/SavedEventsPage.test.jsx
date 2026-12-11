@@ -1,6 +1,7 @@
 import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
+import { AuthContext } from '../context/authContext';
 import { PreferencesContext } from '../context/preferenceContext';
 import SavedEventsPage from '../pages/SavedEventsPage';
 
@@ -44,9 +45,20 @@ describe('SavedEventsPage', () => {
 
     return render(
       <MemoryRouter>
-        <PreferencesContext.Provider value={defaultValue}>
-          <SavedEventsPage />
-        </PreferencesContext.Provider>
+        <AuthContext.Provider
+          value={{
+            user: { id: 'user-1', name: 'Alice', role: 'user' },
+            token: 'fake-token',
+            isAuthenticated: true,
+            isAdmin: false,
+            loginSession: vi.fn(),
+            logout: vi.fn(),
+          }}
+        >
+          <PreferencesContext.Provider value={defaultValue}>
+            <SavedEventsPage />
+          </PreferencesContext.Provider>
+        </AuthContext.Provider>
       </MemoryRouter>
     );
   };

@@ -2,7 +2,13 @@ import { Link } from 'react-router-dom';
 import { Ticket } from 'lucide-react';
 import BookingCard from './BookingCard';
 
-export default function BookingList({ bookings, loading, onRequestCancel, cancellingId }) {
+export default function BookingList({
+  bookings,
+  loading,
+  onRequestCancel,
+  onOpenReviews,
+  cancellingId,
+}) {
   if (loading) {
     return (
       <div className="space-y-4">
@@ -43,6 +49,7 @@ export default function BookingList({ bookings, loading, onRequestCancel, cancel
           key={booking._id}
           booking={booking}
           onRequestCancel={onRequestCancel}
+          onOpenReviews={onOpenReviews}
           isCancelling={cancellingId === booking._id}
         />
       ))}

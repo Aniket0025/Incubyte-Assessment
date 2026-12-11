@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Ban } from 'lucide-react';
+import { Calendar, MapPin, Ban, Star } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import {
   canCancelBooking,
@@ -7,7 +7,12 @@ import {
   formatShortDate,
 } from '../../utils/formatters';
 
-export default function BookingCard({ booking, onRequestCancel, isCancelling }) {
+export default function BookingCard({
+  booking,
+  onRequestCancel,
+  onOpenReviews,
+  isCancelling,
+}) {
   const cancellable = canCancelBooking(booking);
   const isCancelled = booking.status === 'cancelled';
   const event = booking.event;
@@ -62,17 +67,29 @@ export default function BookingCard({ booking, onRequestCancel, isCancelling }) 
             </p>
           </div>
 
-          {cancellable && (
-            <button
-              type="button"
-              disabled={isCancelling}
-              onClick={() => onRequestCancel(booking)}
-              className="inline-flex items-center gap-1.5 rounded-lg border border-[#9E2A2B]/30 bg-[#FFF8F8] px-3.5 py-2 text-xs font-semibold text-[#9E2A2B] transition-colors hover:bg-[#9E2A2B] hover:text-white disabled:opacity-50"
-            >
-              <Ban className="h-3.5 w-3.5" />
-              Cancel Booking
-            </button>
-          )}
+          <div className="flex flex-wrap items-center gap-2">
+            {event && onOpenReviews && (
+              <button
+                type="button"
+                onClick={() => onOpenReviews(event)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8CEBE] bg-[#FAF7F2] px-3 py-2 text-xs font-semibold text-[#181615] transition-colors hover:border-[#B87314]/50"
+              >
+                <Star className="h-3.5 w-3.5 fill-[#B87314] text-[#B87314]" />
+                Rate &amp; Review
+              </button>
+            )}
+            {cancellable && (
+              <button
+                type="button"
+                disabled={isCancelling}
+                onClick={() => onRequestCancel(booking)}
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#9E2A2B]/30 bg-[#FFF8F8] px-3.5 py-2 text-xs font-semibold text-[#9E2A2B] transition-colors hover:bg-[#9E2A2B] hover:text-white disabled:opacity-50"
+              >
+                <Ban className="h-3.5 w-3.5" />
+                Cancel Booking
+              </button>
+            )}
+          </div>
         </div>
       </div>
     </article>

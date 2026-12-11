@@ -7,6 +7,7 @@ import { usePreferences } from '../hooks/usePreferences';
 import EventSearchFilter from '../components/events/EventSearchFilter';
 import EventList from '../components/events/EventList';
 import BookTicketModal from '../components/events/BookTicketModal';
+import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Toast from '../components/common/Toast';
 
 const INITIAL_FILTERS = {
@@ -27,6 +28,7 @@ export default function HomePage() {
   const [savedView, setSavedView] = useState('all'); // 'all' | 'wishlist' | 'favorites'
 
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [reviewTarget, setReviewTarget] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [toast, setToast] = useState(null);
@@ -37,6 +39,7 @@ export default function HomePage() {
     toggleFavorite,
     toggleWishlist,
     decrementSavedEventSeats,
+    updateSavedEventRating,
   } = usePreferences();
 
   const fetchUpcoming = useCallback(async () => {
@@ -211,6 +214,7 @@ export default function HomePage() {
         wishlistIds={wishlistIds}
         onToggleFavorite={handleToggleFavorite}
         onToggleWishlist={handleToggleWishlist}
+        onOpenReviews={setReviewTarget}
         onBook={(event) => {
           setBookingError('');
           setSelectedEvent(event);
@@ -225,6 +229,19 @@ export default function HomePage() {
         onConfirm={handleConfirmBooking}
         isSubmitting={bookingSubmitting}
         error={bookingError}
+      />
+
+      <EventReviewsModal
+        key={reviewTarget?._id || 'reviews-closed'}
+        event={reviewTarget}
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        onRatingUpdated={(eventId, stats) => {
+          setEvents((prev) =>
+            prev.map((evt) => (evt._id === eventId ? { ...evt, ...stats } : evt))
+          );
+          updateSavedEventRating(eventId, stats);
+        }}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

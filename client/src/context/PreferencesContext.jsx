@@ -71,6 +71,15 @@ export function PreferencesProvider({ children }) {
     setFavorites(updateSeats);
   }, []);
 
+  const updateSavedEventRating = useCallback((eventId, { averageRating, reviewCount }) => {
+    const patchRating = (items) =>
+      items.map((item) =>
+        item._id === eventId ? { ...item, averageRating, reviewCount } : item
+      );
+    setWishlist(patchRating);
+    setFavorites(patchRating);
+  }, []);
+
   const value = useMemo(
     () => ({
       wishlist,
@@ -82,6 +91,7 @@ export function PreferencesProvider({ children }) {
       toggleWishlist,
       toggleFavorite,
       decrementSavedEventSeats,
+      updateSavedEventRating,
     }),
     [
       wishlist,
@@ -93,6 +103,7 @@ export function PreferencesProvider({ children }) {
       toggleWishlist,
       toggleFavorite,
       decrementSavedEventSeats,
+      updateSavedEventRating,
     ]
   );
 

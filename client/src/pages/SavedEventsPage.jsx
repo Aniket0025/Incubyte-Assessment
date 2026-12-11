@@ -6,6 +6,7 @@ import { extractErrorMessage } from '../api/axiosClient';
 import { usePreferences } from '../hooks/usePreferences';
 import EventList from '../components/events/EventList';
 import BookTicketModal from '../components/events/BookTicketModal';
+import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Toast from '../components/common/Toast';
 
 export default function SavedEventsPage() {
@@ -18,10 +19,12 @@ export default function SavedEventsPage() {
     toggleWishlist,
     toggleFavorite,
     decrementSavedEventSeats,
+    updateSavedEventRating,
   } = usePreferences();
 
   const [activeTab, setActiveTab] = useState('wishlist');
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [reviewTarget, setReviewTarget] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [toast, setToast] = useState(null);
@@ -125,6 +128,7 @@ export default function SavedEventsPage() {
         wishlistIds={wishlistIds}
         onToggleFavorite={handleToggleFavorite}
         onToggleWishlist={handleToggleWishlist}
+        onOpenReviews={setReviewTarget}
         onBook={(event) => {
           setBookingError('');
           setSelectedEvent(event);
@@ -155,6 +159,14 @@ export default function SavedEventsPage() {
         onConfirm={handleConfirmBooking}
         isSubmitting={bookingSubmitting}
         error={bookingError}
+      />
+
+      <EventReviewsModal
+        key={reviewTarget?._id || 'reviews-closed'}
+        event={reviewTarget}
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+        onRatingUpdated={updateSavedEventRating}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import BookingList from '../components/bookings/BookingList';
+import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
 
@@ -9,6 +10,7 @@ export default function MyBookingsPage() {
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirmTarget, setConfirmTarget] = useState(null);
+  const [reviewTarget, setReviewTarget] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -71,6 +73,7 @@ export default function MyBookingsPage() {
         bookings={bookings}
         loading={loading}
         onRequestCancel={setConfirmTarget}
+        onOpenReviews={setReviewTarget}
         cancellingId={cancellingId}
       />
 
@@ -105,6 +108,13 @@ export default function MyBookingsPage() {
           </button>
         </div>
       </Modal>
+
+      <EventReviewsModal
+        key={reviewTarget?._id || 'reviews-closed'}
+        event={reviewTarget}
+        isOpen={Boolean(reviewTarget)}
+        onClose={() => setReviewTarget(null)}
+      />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
     </div>

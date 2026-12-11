@@ -5,6 +5,7 @@ export default function EventList({
   events,
   loading,
   onBook,
+  onOpenReviews,
   favoriteIds,
   wishlistIds,
   onToggleFavorite,
@@ -49,6 +50,7 @@ export default function EventList({
           key={event._id}
           event={event}
           onBook={onBook}
+          onOpenReviews={onOpenReviews}
           isFavorited={favoriteIds ? favoriteIds.has(event._id) : false}
           isWishlisted={wishlistIds ? wishlistIds.has(event._id) : false}
           onToggleFavorite={onToggleFavorite}

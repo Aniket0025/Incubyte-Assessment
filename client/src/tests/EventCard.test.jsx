@@ -72,4 +72,20 @@ describe('EventCard', () => {
     expect(onToggleWishlist).toHaveBeenCalledWith(baseEvent);
     expect(onToggleFavorite).toHaveBeenCalledWith(baseEvent);
   });
+
+  it('displays rating summary and triggers onOpenReviews when clicked', () => {
+    const onOpenReviews = vi.fn();
+
+    render(
+      <EventCard
+        event={{ ...baseEvent, averageRating: 4.8, reviewCount: 14 }}
+        onBook={vi.fn()}
+        onOpenReviews={onOpenReviews}
+      />
+    );
+
+    const reviewBtn = screen.getByRole('button', { name: /4\.8 \(14 reviews\)/i });
+    fireEvent.click(reviewBtn);
+    expect(onOpenReviews).toHaveBeenCalled();
+  });
 });

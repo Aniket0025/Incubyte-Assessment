@@ -1,10 +1,11 @@
-import { Bookmark, Calendar, Heart, MapPin, Ticket } from 'lucide-react';
+import { Bookmark, Calendar, Heart, MapPin, Star, Ticket } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
 export default function EventCard({
   event,
   onBook,
+  onOpenReviews,
   isFavorited = false,
   isWishlisted = false,
   onToggleFavorite,
@@ -13,6 +14,8 @@ export default function EventCard({
   const started = isEventStarted(event.dateTime);
   const soldOut = isSoldOut(event.seatsAvailable);
   const disabled = started || soldOut;
+  const reviewCount = event.reviewCount || 0;
+  const averageRating = event.averageRating || 0;
 
   const getAvailabilityBadge = () => {
     if (started) return <StatusBadge tone="stone">Event Started</StatusBadge>;
@@ -98,6 +101,30 @@ export default function EventCard({
             </span>
           </div>
         </div>
+
+        {onOpenReviews && (
+          <div className="mt-3.5">
+            <button
+              type="button"
+              onClick={() => onOpenReviews(event)}
+              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 py-1 text-xs font-medium text-[#5C554E] transition-colors hover:border-[#B87314]/50 hover:text-[#181615]"
+            >
+              <Star
+                className={`h-3.5 w-3.5 ${
+                  reviewCount > 0 ? 'fill-[#B87314] text-[#B87314]' : 'text-[#8C837A]'
+                }`}
+              />
+              {reviewCount > 0 ? (
+                <span className="font-mono tabular-nums">
+                  {averageRating.toFixed(1)} ({reviewCount}{' '}
+                  {reviewCount === 1 ? 'review' : 'reviews'})
+                </span>
+              ) : (
+                <span>Rate &amp; Review</span>
+              )}
+            </button>
+          </div>
+        )}
       </div>
 
       {/* Tactile ticket-stub perforated divider */}
