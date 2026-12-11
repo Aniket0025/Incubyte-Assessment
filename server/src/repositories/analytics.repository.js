@@ -4,6 +4,7 @@ const User = require('../models/User');
 const Ticket = require('../models/Ticket');
 const WaitlistEntry = require('../models/WaitlistEntry');
 const Payment = require('../models/Payment');
+const Coupon = require('../models/Coupon');
 
 /**
  * Aggregation and metrics queries for the Admin Analytics dashboard.
@@ -16,6 +17,8 @@ class AnalyticsRepository {
           _id: '$status',
           count: { $sum: 1 },
           revenue: { $sum: '$totalPrice' },
+          grossRevenue: { $sum: { $ifNull: ['$subtotalPrice', '$totalPrice'] } },
+          discounts: { $sum: { $ifNull: ['$discountAmount', 0] } },
           tickets: { $sum: '$tickets' },
         },
       },
@@ -24,12 +27,16 @@ class AnalyticsRepository {
     const confirmed = rows.find((r) => r._id === 'confirmed') || {
       count: 0,
       revenue: 0,
+      grossRevenue: 0,
+      discounts: 0,
       tickets: 0,
     };
     const cancelled = rows.find((r) => r._id === 'cancelled') || { count: 0 };
 
     return {
       totalRevenue: Math.round(confirmed.revenue * 100) / 100,
+      grossRevenue: Math.round((confirmed.grossRevenue || confirmed.revenue) * 100) / 100,
+      totalDiscounts: Math.round((confirmed.discounts || 0) * 100) / 100,
       confirmedBookings: confirmed.count,
       cancelledBookings: cancelled.count,
       ticketsSold: confirmed.tickets,
@@ -152,6 +159,7 @@ class AnalyticsRepository {
           name: '$eventDoc.name',
           category: '$eventDoc.category',
           seatsAvailable: '$eventDoc.seatsAvailable',
+          bannerImage: '$eventDoc.bannerImage',
           averageRating: '$eventDoc.averageRating',
           reviewCount: '$eventDoc.reviewCount',
           revenue: { $round: ['$revenue', 2] },
@@ -211,6 +219,8 @@ class AnalyticsRepository {
       eventName: doc.event?.name || 'Removed event',
       tickets: doc.tickets,
       totalPrice: doc.totalPrice,
+      couponCode: doc.couponCode || null,
+      discountAmount: doc.discountAmount || 0,
       status: doc.status,
       paymentMethod: doc.payment?.method || null,
       paymentStatus: doc.payment?.paymentStatus || null,
@@ -311,6 +321,118 @@ class AnalyticsRepository {
         };
       })
       .sort((a, b) => b.waitlistCount - a.waitlistCount || a.seatsAvailable - b.seatsAvailable);
+  }
+
+  async getCouponImpact(limit = 5) {
+    const [activeCoupons, totalCoupons, topCoupons] = await Promise.all([
+      Coupon.countDocuments({ isActive: true }),
+      Coupon.countDocuments(),
+      Booking.aggregate([
+        { $match: { status: 'confirmed', couponCode: { $ne: null } } },
+        {
+          $group: {
+            _id: '$couponCode',
+            redemptions: { $sum: 1 },
+            discountGranted: { $sum: { $ifNull: ['$discountAmount', 0] } },
+            netRevenue: { $sum: '$totalPrice' },
+          },
+        },
+        {
+          $project: {
+            _id: 0,
+            code: '$_id',
+            redemptions: 1,
+            discountGranted: { $round: ['$discountGranted', 2] },
+            netRevenue: { $round: ['$netRevenue', 2] },
+          },
+        },
+        { $sort: { redemptions: -1, netRevenue: -1 } },
+        { $limit: limit },
+      ]),
+    ]);
+
+    return {
+      activeCoupons,
+      totalCoupons,
+      topCoupons,
+    };
+  }
+
+  async getVenueBreakdown(limit = 5) {
+    return Booking.aggregate([
+      { $match: { status: 'confirmed' } },
+      {
+        $lookup: {
+          from: 'events',
+          localField: 'event',
+          foreignField: '_id',
+          as: 'eventDoc',
+        },
+      },
+      { $unwind: '$eventDoc' },
+      {
+        $group: {
+          _id: '$eventDoc.venue',
+          revenue: { $sum: '$totalPrice' },
+          ticketsSold: { $sum: '$tickets' },
+          eventIds: { $addToSet: '$eventDoc._id' },
+        },
+      },
+      {
+        $project: {
+          _id: 0,
+          venue: '$_id',
+          revenue: { $round: ['$revenue', 2] },
+          ticketsSold: 1,
+          eventsCount: { $size: '$eventIds' },
+        },
+      },
+      { $sort: { revenue: -1 } },
+      { $limit: limit },
+    ]);
+  }
+
+  async getUpcomingScheduleHealth(limit = 6) {
+    const now = new Date();
+    const upcoming = await Event.find({ dateTime: { $gt: now } })
+      .sort({ dateTime: 1 })
+      .limit(limit);
+
+    if (upcoming.length === 0) return [];
+
+    const eventIds = upcoming.map((e) => e._id);
+    const salesRows = await Booking.aggregate([
+      { $match: { event: { $in: eventIds }, status: 'confirmed' } },
+      {
+        $group: {
+          _id: '$event',
+          ticketsSold: { $sum: '$tickets' },
+          revenue: { $sum: '$totalPrice' },
+        },
+      },
+    ]);
+    const salesMap = new Map(salesRows.map((r) => [r._id.toString(), r]));
+
+    return upcoming.map((evt) => {
+      const sales = salesMap.get(evt._id.toString()) || { ticketsSold: 0, revenue: 0 };
+      const totalCapacity = sales.ticketsSold + (evt.seatsAvailable || 0);
+      const occupancyRate =
+        totalCapacity > 0 ? Math.round((sales.ticketsSold / totalCapacity) * 1000) / 10 : 0;
+
+      return {
+        eventId: evt._id.toString(),
+        eventCode: evt.eventCode,
+        name: evt.name,
+        venue: evt.venue,
+        category: evt.category,
+        dateTime: evt.dateTime,
+        bannerImage: evt.bannerImage || '',
+        seatsAvailable: evt.seatsAvailable,
+        ticketsSold: sales.ticketsSold,
+        revenue: Math.round(sales.revenue * 100) / 100,
+        occupancyRate,
+      };
+    });
   }
 }
 

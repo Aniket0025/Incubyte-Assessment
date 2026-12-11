@@ -18,6 +18,7 @@ class AnalyticsService {
    * Compute full Admin dashboard analytics snapshot.
    */
   async getDashboardAnalytics() {
+    const repo = this.analyticsRepository;
     const [
       bookingTotals,
       inventoryTotals,
@@ -28,21 +29,31 @@ class AnalyticsService {
       recentBookings,
       paymentSummary,
       attentionEvents,
+      couponImpact,
+      venueBreakdown,
+      upcomingSchedule,
     ] = await Promise.all([
-      this.analyticsRepository.getBookingTotals(),
-      this.analyticsRepository.getEventInventoryTotals(),
-      this.analyticsRepository.getOperationalCounts(),
-      this.analyticsRepository.getCategoryBreakdown(),
-      this.analyticsRepository.getTopEvents(5),
-      this.analyticsRepository.getDailyBookingTrend(14),
-      this.analyticsRepository.getRecentBookings(8),
-      this.analyticsRepository.getPaymentBreakdown(),
-      this.analyticsRepository.getAttentionEvents(6),
+      repo.getBookingTotals(),
+      repo.getEventInventoryTotals(),
+      repo.getOperationalCounts(),
+      repo.getCategoryBreakdown(),
+      repo.getTopEvents(5),
+      repo.getDailyBookingTrend(14),
+      repo.getRecentBookings(8),
+      repo.getPaymentBreakdown(),
+      repo.getAttentionEvents(6),
+      typeof repo.getCouponImpact === 'function'
+        ? repo.getCouponImpact(5)
+        : { activeCoupons: 0, totalCoupons: 0, topCoupons: [] },
+      typeof repo.getVenueBreakdown === 'function' ? repo.getVenueBreakdown(5) : [],
+      typeof repo.getUpcomingScheduleHealth === 'function' ? repo.getUpcomingScheduleHealth(6) : [],
     ]);
 
     const totalBookingsCount =
       bookingTotals.confirmedBookings + bookingTotals.cancelledBookings;
     const totalCapacity = bookingTotals.ticketsSold + inventoryTotals.seatsAvailable;
+    const totalPassesIssued =
+      operationalCounts.ticketsCheckedIn + operationalCounts.validTicketsPendingEntry;
 
     const topEvents = rawTopEvents.map((item) => ({
       ...item,
@@ -55,6 +66,12 @@ class AnalyticsService {
     return {
       overview: {
         totalRevenue: bookingTotals.totalRevenue,
+        grossRevenue: bookingTotals.grossRevenue ?? bookingTotals.totalRevenue,
+        totalDiscounts: bookingTotals.totalDiscounts ?? 0,
+        averageOrderValue:
+          bookingTotals.confirmedBookings > 0
+            ? Math.round((bookingTotals.totalRevenue / bookingTotals.confirmedBookings) * 100) / 100
+            : 0,
         confirmedBookings: bookingTotals.confirmedBookings,
         cancelledBookings: bookingTotals.cancelledBookings,
         cancellationRate: this.computePercent(
@@ -71,9 +88,12 @@ class AnalyticsService {
         activeWaitlistRequests: operationalCounts.activeWaitlistRequests,
         ticketsCheckedIn: operationalCounts.ticketsCheckedIn,
         validTicketsPendingEntry: operationalCounts.validTicketsPendingEntry,
+        checkInRate: this.computePercent(operationalCounts.ticketsCheckedIn, totalPassesIssued),
         averageEventRating: inventoryTotals.avgRating,
         refundedAmount: paymentSummary?.refundedAmount || 0,
         failedPaymentsCount: paymentSummary?.failedPaymentsCount || 0,
+        activeCoupons: couponImpact?.activeCoupons || 0,
+        totalCoupons: couponImpact?.totalCoupons || 0,
       },
       revenueByCategory,
       paymentBreakdown: paymentSummary?.byMethod || [],
@@ -81,6 +101,9 @@ class AnalyticsService {
       attentionEvents,
       bookingTrend,
       recentBookings,
+      topCoupons: couponImpact?.topCoupons || [],
+      venueBreakdown,
+      upcomingSchedule,
     };
   }
 }
