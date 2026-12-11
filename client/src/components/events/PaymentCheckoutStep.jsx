@@ -292,7 +292,7 @@ export default function PaymentCheckoutStep({
         <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
           Select Simulated Method
         </span>
-        <div className="mt-1.5 grid grid-cols-4 gap-2">
+        <div className="mt-1.5 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {PAYMENT_METHODS.map((item) => {
             const Icon = item.icon;
             const active = method === item.id;

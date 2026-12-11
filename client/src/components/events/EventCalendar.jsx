@@ -287,7 +287,7 @@ export default function EventCalendar({
         {/* Month Matrix */}
         <section
           aria-label={`${formatMonthYear(viewYear, viewMonth)} schedule`}
-          className="overflow-hidden rounded-2xl border border-[#E5DDD0] bg-white shadow-xs"
+          className="min-w-0 overflow-hidden rounded-2xl border border-[#E5DDD0] bg-white shadow-xs"
         >
           <div className="grid grid-cols-7 border-b border-[#E5DDD0] bg-[#F2EDE4]">
             {WEEKDAY_LABELS.map((day) => (
@@ -315,7 +315,7 @@ export default function EventCalendar({
                     dayEvents.length === 1 ? 'show' : 'shows'
                   }`}
                   aria-pressed={isSelected}
-                  className={`group relative flex min-h-[76px] flex-col items-stretch justify-between border-b border-r border-[#E5DDD0] p-1.5 text-left transition-colors sm:min-h-[108px] sm:p-2 ${
+                  className={`group relative flex min-h-[76px] min-w-0 flex-col items-stretch justify-between border-b border-r border-[#E5DDD0] p-1.5 text-left transition-colors sm:min-h-[108px] sm:p-2 ${
                     isSelected
                       ? 'z-10 bg-[#FFF9F6] ring-2 ring-inset ring-[#C84B31]'
                       : cell.inCurrentMonth
@@ -394,7 +394,7 @@ export default function EventCalendar({
         {/* Playbill / Agenda Side Panel */}
         <aside
           aria-label="Selected day playbill"
-          className="flex flex-col rounded-2xl border border-[#E5DDD0] bg-white shadow-xs"
+          className="flex min-w-0 flex-col rounded-2xl border border-[#E5DDD0] bg-white shadow-xs"
         >
           <div className="border-b border-[#E5DDD0] bg-[#FAF7F2] px-5 py-4">
             <div className="flex items-center justify-between gap-2">

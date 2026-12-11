@@ -147,7 +147,7 @@ export default function GateSeatMap({
                             ? `${seat.seatNumber} · Booked & Pending Entry (${seat.ticket?.holderName || ''})`
                             : `${seat.seatNumber} · Unsold / No valid ticket issued`
                       }
-                      className={`font-mono h-8 rounded border text-[10px] font-semibold tabular-nums transition-all sm:h-7 ${
+                      className={`font-mono h-9 rounded border text-[10px] font-semibold tabular-nums transition-all sm:h-7 ${
                         isHighlighted ? 'ring-2 ring-[#C84B31] ring-offset-1' : ''
                       } ${
                         isVerified

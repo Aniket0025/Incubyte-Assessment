@@ -24,9 +24,9 @@ export default function App() {
         <PreferencesProvider>
           <WaitlistProvider>
             <BrowserRouter>
-              <div className="flex min-h-dvh flex-col bg-[#FAF7F2] text-[#181615] transition-colors duration-200">
+              <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAF7F2] text-[#181615] transition-colors duration-200">
                 <Navbar />
-                <main className="flex-1">
+                <main className="min-w-0 flex-1">
                   <Routes>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />

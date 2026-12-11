@@ -10,16 +10,23 @@
 
 @layer base {
   html {
-    overflow-x: hidden;
+    overflow-x: clip;
     -webkit-tap-highlight-color: transparent;
+    -webkit-text-size-adjust: 100%;
   }
 
   body {
     font-family: var(--font-sans);
     background-color: #FAF7F2;
     color: #181615;
-    overflow-x: hidden;
+    overflow-x: clip;
     transition: background-color 180ms ease, color 180ms ease;
+  }
+
+  button,
+  a,
+  [role="button"] {
+    touch-action: manipulation;
   }
 
   h1, h2, h3, .font-display {

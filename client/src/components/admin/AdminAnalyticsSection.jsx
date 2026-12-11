@@ -312,7 +312,7 @@ export default function AdminAnalyticsSection({
             {overview.averageEventRating > 0 ? overview.averageEventRating.toFixed(1) : '—'}
           </p>
         </div>
-        <div>
+        <div className="col-span-2 sm:col-span-1">
           <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
             Active Coupons
           </span>

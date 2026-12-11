@@ -143,12 +143,12 @@ export default function Navbar() {
 
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5DDD0] bg-[#FAF7F2]/95 backdrop-blur-md">
-      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
+      <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-2 px-3 sm:gap-4 sm:px-6">
         {/* Brand */}
         <Link
           to={isAuthenticated && isAdmin ? '/admin' : '/'}
           onClick={() => setMobileOpen(false)}
-          className="group flex shrink-0 items-center gap-2.5"
+          className="group flex min-w-0 shrink-0 items-center gap-2 sm:gap-2.5"
         >
           <span className="flex h-9 w-9 items-center justify-center rounded-lg bg-[#181615] text-[#FAF7F2] shadow-xs transition-colors group-hover:bg-[#C84B31]">
             <Ticket className="h-4.5 w-4.5" />
