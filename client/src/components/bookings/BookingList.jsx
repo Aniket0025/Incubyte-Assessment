@@ -8,6 +8,7 @@ export default function BookingList({
   onRequestCancel,
   onOpenReviews,
   onOpenTickets,
+  onShare,
   cancellingId,
 }) {
   if (loading) {
@@ -52,6 +53,7 @@ export default function BookingList({
           onRequestCancel={onRequestCancel}
           onOpenReviews={onOpenReviews}
           onOpenTickets={onOpenTickets}
+          onShare={onShare}
           isCancelling={cancellingId === booking._id}
         />
       ))}

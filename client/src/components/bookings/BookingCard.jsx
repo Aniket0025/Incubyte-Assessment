@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Ban, Star, QrCode } from 'lucide-react';
+import { Calendar, MapPin, Ban, Share2, Star, QrCode } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import {
   canCancelBooking,
@@ -12,6 +12,7 @@ export default function BookingCard({
   onRequestCancel,
   onOpenReviews,
   onOpenTickets,
+  onShare,
   isCancelling,
 }) {
   const cancellable = canCancelBooking(booking);
@@ -110,6 +111,18 @@ export default function BookingCard({
               >
                 <Star className="h-3.5 w-3.5 fill-[#B87314] text-[#B87314]" />
                 Rate &amp; Review
+              </button>
+            )}
+            {event && onShare && (
+              <button
+                type="button"
+                onClick={() => onShare(event)}
+                aria-label={`Share ${event.name}`}
+                title="Share event"
+                className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8CEBE] bg-white px-3 py-2 text-xs font-semibold text-[#181615] transition-colors hover:border-[#C84B31] hover:text-[#C84B31]"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                Share
               </button>
             )}
             {cancellable && (

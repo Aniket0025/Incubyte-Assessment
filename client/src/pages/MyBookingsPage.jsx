@@ -7,6 +7,7 @@ import { useWaitlist } from '../hooks/useWaitlist';
 import BookingList from '../components/bookings/BookingList';
 import DigitalTicketsModal from '../components/bookings/DigitalTicketsModal';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
+import ShareEventModal from '../components/events/ShareEventModal';
 import StatusBadge from '../components/common/StatusBadge';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
@@ -21,6 +22,7 @@ export default function MyBookingsPage() {
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
   const [ticketsTarget, setTicketsTarget] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -118,6 +120,7 @@ export default function MyBookingsPage() {
           onRequestCancel={setConfirmTarget}
           onOpenReviews={setReviewTarget}
           onOpenTickets={setTicketsTarget}
+          onShare={setShareTarget}
           cancellingId={cancellingId}
         />
       ) : payments.length === 0 ? (
@@ -224,6 +227,21 @@ export default function MyBookingsPage() {
         booking={ticketsTarget}
         isOpen={Boolean(ticketsTarget)}
         onClose={() => setTicketsTarget(null)}
+        onShare={
+          ticketsTarget?.event
+            ? () => {
+                setTicketsTarget(null);
+                setShareTarget(ticketsTarget.event);
+              }
+            : null
+        }
+      />
+
+      <ShareEventModal
+        key={shareTarget?._id || 'share-closed'}
+        event={shareTarget}
+        isOpen={Boolean(shareTarget)}
+        onClose={() => setShareTarget(null)}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

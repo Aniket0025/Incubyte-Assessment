@@ -7,6 +7,7 @@ import {
   QrCode,
   AlertCircle,
   Maximize2,
+  Share2,
   X,
   ChevronLeft,
   ChevronRight,
@@ -23,7 +24,7 @@ const STATUS_STYLE = {
   cancelled: { tone: 'crimson', label: 'Cancelled' },
 };
 
-export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
+export default function DigitalTicketsModal({ booking, isOpen, onClose, onShare = null }) {
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
@@ -111,18 +112,31 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
           </div>
         ) : (
           <>
-            <div className="flex items-center justify-between text-xs text-[#5C554E]">
+            <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-[#5C554E]">
               <span className="font-mono tabular-nums">
                 {tickets.length} {tickets.length === 1 ? 'digital pass' : 'digital passes'} issued
               </span>
-              <button
-                type="button"
-                onClick={() => window.print()}
-                className="inline-flex items-center gap-1 rounded-md border border-[#D8CEBE] bg-white px-2.5 py-1 font-semibold text-[#181615] hover:bg-[#F2EDE4]"
-              >
-                <Printer className="h-3.5 w-3.5" />
-                Print Passes
-              </button>
+              <div className="flex items-center gap-2">
+                {onShare && (
+                  <button
+                    type="button"
+                    onClick={onShare}
+                    aria-label="Share event"
+                    className="inline-flex items-center gap-1 rounded-md border border-[#D8CEBE] bg-white px-2.5 py-1 font-semibold text-[#181615] hover:border-[#C84B31] hover:text-[#C84B31]"
+                  >
+                    <Share2 className="h-3.5 w-3.5" />
+                    Share Event
+                  </button>
+                )}
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1 rounded-md border border-[#D8CEBE] bg-white px-2.5 py-1 font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+                >
+                  <Printer className="h-3.5 w-3.5" />
+                  Print Passes
+                </button>
+              </div>
             </div>
 
             <div className="space-y-4">

@@ -71,4 +71,19 @@ describe('BookingCard', () => {
     screen.getByRole('button', { name: /digital tickets/i }).click();
     expect(onOpenTickets).toHaveBeenCalledWith(bookingWithSeats);
   });
+
+  it('triggers onShare when the Share button is clicked on a booking card', () => {
+    const onShare = vi.fn();
+    render(
+      <BookingCard
+        booking={baseBooking}
+        onRequestCancel={vi.fn()}
+        onShare={onShare}
+        isCancelling={false}
+      />
+    );
+
+    screen.getByRole('button', { name: /share midnight brass ensemble/i }).click();
+    expect(onShare).toHaveBeenCalledWith(baseBooking.event);
+  });
 });
