@@ -117,7 +117,7 @@ export default function EventCard({
           roundedClass="rounded-t-xl"
           showCategoryOverlay={false}
         />
-        <div className="p-5">
+        <div className="p-4 sm:p-5">
           <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-[#F2EDE4] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C554E]">
@@ -166,7 +166,7 @@ export default function EventCard({
           )}
         </div>
 
-        <h3 className="font-display mt-3.5 text-xl leading-snug font-semibold text-[#181615]">
+        <h3 className="font-display mt-3 text-lg leading-snug font-semibold text-[#181615] sm:text-xl">
           {event.name}
         </h3>
 

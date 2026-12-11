@@ -161,13 +161,13 @@ export default function AdminDashboardPage() {
   const currentHeader = TAB_HEADER[activeTab] || TAB_HEADER.analytics;
 
   return (
-    <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
-      <section className="flex flex-col justify-between gap-4 border-b border-[#E5DDD0] pb-6 sm:flex-row sm:items-end">
+    <div className="mx-auto max-w-6xl space-y-6 px-3.5 py-5 sm:space-y-8 sm:px-6 sm:py-8">
+      <section className="flex flex-col justify-between gap-3 border-b border-[#E5DDD0] pb-5 sm:flex-row sm:items-end sm:gap-4 sm:pb-6">
         <div>
           <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#C84B31]">
             Admin Studio
           </p>
-          <h1 className="font-display mt-1.5 text-3xl font-semibold tracking-tight text-[#181615]">
+          <h1 className="font-display mt-1.5 text-2xl font-semibold tracking-tight text-[#181615] sm:text-3xl">
             {currentHeader.title}
           </h1>
           <p className="mt-1 text-sm text-[#5C554E]">{currentHeader.subtitle}</p>
@@ -187,8 +187,8 @@ export default function AdminDashboardPage() {
         </button>
       </section>
 
-      {/* Compact Mobile/Tablet Tab Strip (hidden on lg+ where Navbar handles tab navigation) */}
-      <div className="flex gap-2 overflow-x-auto pb-2 lg:hidden">
+      {/* Tablet Tab Strip (hidden on phones where MobileBottomNav handles navigation and lg+ where Navbar does) */}
+      <div className="hidden gap-2 overflow-x-auto pb-2 md:flex lg:hidden">
         <button
           type="button"
           onClick={() => setActiveTab('analytics')}

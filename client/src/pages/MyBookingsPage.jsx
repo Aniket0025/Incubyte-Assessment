@@ -70,14 +70,14 @@ export default function MyBookingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
-      <section className="border-b border-[#E5DDD0] pb-6">
+    <div className="mx-auto max-w-5xl space-y-6 px-3.5 py-5 sm:space-y-8 sm:px-6 sm:py-8">
+      <section className="border-b border-[#E5DDD0] pb-5 sm:pb-6">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#C84B31]">
           Patron Ledger
         </p>
-        <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
+        <div className="mt-2 flex flex-col justify-between gap-3 sm:flex-row sm:items-end sm:gap-4">
           <div>
-            <h1 className="font-display text-3xl font-semibold tracking-tight text-[#181615]">
+            <h1 className="font-display text-2xl font-semibold tracking-tight text-[#181615] sm:text-3xl">
               My Bookings &amp; Receipts
             </h1>
             <p className="mt-1 text-sm text-[#5C554E]">

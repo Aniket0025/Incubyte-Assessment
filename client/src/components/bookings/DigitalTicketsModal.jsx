@@ -264,7 +264,7 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose, onShare 
         >
           <div
             onClick={(e) => e.stopPropagation()}
-            className="relative flex w-full max-w-md flex-col items-center rounded-2xl border border-[#E5DDD0] bg-[#FAF7F2] p-6 text-center shadow-2xl"
+            className="relative flex max-h-[94dvh] w-full max-w-md flex-col items-center overflow-y-auto rounded-2xl border border-[#E5DDD0] bg-[#FAF7F2] p-5 text-center shadow-2xl sm:p-6"
           >
             <button
               type="button"

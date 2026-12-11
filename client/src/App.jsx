@@ -4,6 +4,7 @@ import { AuthProvider } from './context/AuthContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { WaitlistProvider } from './context/WaitlistContext';
 import Navbar from './components/common/Navbar';
+import MobileBottomNav from './components/common/MobileBottomNav';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AdminRoute from './components/common/AdminRoute';
@@ -33,7 +34,7 @@ export default function App() {
             <BrowserRouter>
               <div className="flex min-h-dvh flex-col overflow-x-clip bg-[#FAF7F2] text-[#181615] transition-colors duration-200">
                 <Navbar />
-                <main className="min-w-0 flex-1">
+                <main className="min-w-0 flex-1 pb-20 md:pb-0">
                   <Routes>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
@@ -82,6 +83,7 @@ export default function App() {
                   </Routes>
                 </main>
                 <Footer />
+                <MobileBottomNav />
               </div>
             </BrowserRouter>
           </WaitlistProvider>

@@ -153,11 +153,11 @@ export default function AdminInventorySection({
     <div className="space-y-6">
       {/* 4 Inventory KPI Cards */}
       <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-4 sm:p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
             Total Listings
           </p>
-          <p className="font-mono mt-2 text-3xl font-semibold text-[#181615] tabular-nums">
+          <p className="font-mono mt-2 text-2xl font-semibold text-[#181615] tabular-nums sm:text-3xl">
             {summary.total}
           </p>
           <p className="font-mono mt-1 text-xs text-[#5C554E] tabular-nums">
@@ -165,12 +165,12 @@ export default function AdminInventorySection({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-4 sm:p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
             Seat Pool &amp; Fill
           </p>
           <div className="mt-2 flex items-baseline justify-between gap-2">
-            <p className="font-mono text-3xl font-semibold text-[#1E4D3B] tabular-nums">
+            <p className="font-mono text-2xl font-semibold text-[#1E4D3B] tabular-nums sm:text-3xl">
               {summary.openSeats}
             </p>
             <span className="font-mono text-xs font-semibold text-[#5C554E] tabular-nums">
@@ -188,11 +188,11 @@ export default function AdminInventorySection({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-4 sm:p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
             Capacity Alerts
           </p>
-          <p className="font-mono mt-2 text-3xl font-semibold text-[#9E2A2B] tabular-nums">
+          <p className="font-mono mt-2 text-2xl font-semibold text-[#9E2A2B] tabular-nums sm:text-3xl">
             {summary.soldOut}
           </p>
           <p className="font-mono mt-1 text-xs text-[#5C554E] tabular-nums">
@@ -200,11 +200,11 @@ export default function AdminInventorySection({
           </p>
         </div>
 
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+        <div className="rounded-xl border border-[#E5DDD0] bg-white p-4 sm:p-5">
           <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
             Unsold Inventory Value
           </p>
-          <p className="font-mono mt-2 text-3xl font-semibold text-[#181615] tabular-nums">
+          <p className="font-mono mt-2 text-2xl font-semibold text-[#181615] tabular-nums sm:text-3xl">
             {formatCurrency(summary.unsoldValue)}
           </p>
           <p className="font-mono mt-1 text-xs text-[#5C554E]">
@@ -217,7 +217,7 @@ export default function AdminInventorySection({
       <div className="space-y-3 rounded-xl border border-[#E5DDD0] bg-[#F2EDE4]/70 p-4">
         <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
           <div className="flex flex-1 flex-wrap items-center gap-2.5">
-            <div className="relative min-w-[200px] flex-1 sm:max-w-xs">
+            <div className="relative w-full min-w-0 sm:min-w-[200px] sm:max-w-xs sm:flex-1">
               <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C837A]" />
               <input
                 type="text"
