@@ -1,6 +1,6 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Ticket, LogOut, ShieldCheck, Calendar, Heart, Clock, Menu, X } from 'lucide-react';
+import { Ticket, LogOut, ShieldCheck, Calendar, CalendarDays, Heart, Clock, Menu, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useWaitlist } from '../../hooks/useWaitlist';
@@ -49,6 +49,10 @@ export default function Navbar() {
               <NavLink to="/" end className={navLinkClass}>
                 <Calendar className="h-4 w-4" />
                 Upcoming Events
+              </NavLink>
+              <NavLink to="/calendar" className={navLinkClass}>
+                <CalendarDays className="h-4 w-4" />
+                Calendar
               </NavLink>
               <NavLink to="/saved" className={navLinkClass}>
                 <Heart className="h-4 w-4" />
@@ -133,6 +137,9 @@ export default function Navbar() {
           <div className="flex flex-col gap-3">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Upcoming Events
+            </NavLink>
+            <NavLink to="/calendar" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              Calendar
             </NavLink>
             <NavLink to="/saved" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Saved ({savedCount})

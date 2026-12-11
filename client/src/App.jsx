@@ -9,6 +9,7 @@ import AdminRoute from './components/common/AdminRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import HomePage from './pages/HomePage';
+import CalendarPage from './pages/CalendarPage';
 import SavedEventsPage from './pages/SavedEventsPage';
 import WaitlistPage from './pages/WaitlistPage';
 import MyBookingsPage from './pages/MyBookingsPage';
@@ -32,6 +33,14 @@ export default function App() {
                     element={
                       <ProtectedRoute>
                         <HomePage />
+                      </ProtectedRoute>
+                    }
+                  />
+                  <Route
+                    path="/calendar"
+                    element={
+                      <ProtectedRoute>
+                        <CalendarPage />
                       </ProtectedRoute>
                     }
                   />

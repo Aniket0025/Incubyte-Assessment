@@ -1,16 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bookmark, Heart } from 'lucide-react';
+import { Bookmark, CalendarDays, Heart, LayoutGrid } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
-import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
-import { usePreferences } from '../hooks/usePreferences';
-import { useWaitlist } from '../hooks/useWaitlist';
+import { useEventActions } from '../hooks/useEventActions';
 import EventSearchFilter from '../components/events/EventSearchFilter';
 import EventList from '../components/events/EventList';
-import BookTicketModal from '../components/events/BookTicketModal';
-import JoinWaitlistModal from '../components/waitlist/JoinWaitlistModal';
-import EventReviewsModal from '../components/reviews/EventReviewsModal';
-import Toast from '../components/common/Toast';
+import EventCalendar from '../components/events/EventCalendar';
+import EventActionModals from '../components/events/EventActionModals';
 
 const INITIAL_FILTERS = {
   name: '',
@@ -28,31 +24,10 @@ export default function HomePage() {
   const [searching, setSearching] = useState(false);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [savedView, setSavedView] = useState('all'); // 'all' | 'wishlist' | 'favorites'
+  const [displayMode, setDisplayMode] = useState('grid'); // 'grid' | 'calendar'
 
-  const [selectedEvent, setSelectedEvent] = useState(null);
-  const [waitlistTarget, setWaitlistTarget] = useState(null);
-  const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
-  const [waitlistError, setWaitlistError] = useState('');
-  const [reviewTarget, setReviewTarget] = useState(null);
-  const [bookingSubmitting, setBookingSubmitting] = useState(false);
-  const [bookingError, setBookingError] = useState('');
-  const [toast, setToast] = useState(null);
-
-  const {
-    favoriteIds,
-    wishlistIds,
-    toggleFavorite,
-    toggleWishlist,
-    decrementSavedEventSeats,
-    updateSavedEventRating,
-  } = usePreferences();
-
-  const {
-    waitlistByEventId,
-    joinWaitlist,
-    leaveWaitlist,
-    refreshWaitlistAndNotifications,
-  } = useWaitlist();
+  const actions = useEventActions(setEvents);
+  const { setToast } = actions;
 
   const fetchUpcoming = useCallback(async () => {
     setLoading(true);
@@ -64,7 +39,7 @@ export default function HomePage() {
     } finally {
       setLoading(false);
     }
-  }, []);
+  }, [setToast]);
 
   useEffect(() => {
     fetchUpcoming();
@@ -89,100 +64,15 @@ export default function HomePage() {
     fetchUpcoming();
   };
 
-  const handleToggleFavorite = async (event) => {
-    try {
-      const added = await toggleFavorite(event);
-      setToast({
-        type: 'success',
-        message: added
-          ? `Added "${event.name}" to Favorites.`
-          : `Removed "${event.name}" from Favorites.`,
-      });
-    } catch (error) {
-      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not update favorites') });
-    }
-  };
-
-  const handleToggleWishlist = async (event) => {
-    try {
-      const added = await toggleWishlist(event);
-      setToast({
-        type: 'success',
-        message: added
-          ? `Saved "${event.name}" to your Wishlist.`
-          : `Removed "${event.name}" from your Wishlist.`,
-      });
-    } catch (error) {
-      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not update wishlist') });
-    }
-  };
-
-  const handleConfirmBooking = async (eventId, tickets, seatNumbers, paymentId, payment) => {
-    setBookingError('');
-    setBookingSubmitting(true);
-    try {
-      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId);
-      setEvents((prev) =>
-        prev.map((evt) =>
-          evt._id === eventId
-            ? { ...evt, seatsAvailable: Math.max(0, evt.seatsAvailable - tickets) }
-            : evt
-        )
-      );
-      decrementSavedEventSeats(eventId, tickets);
-      await refreshWaitlistAndNotifications();
-      setSelectedEvent(null);
-      setToast({
-        type: 'success',
-        message: payment?.transactionId
-          ? `Payment ${payment.transactionId} approved & ${tickets} ticket${tickets > 1 ? 's' : ''} confirmed!`
-          : `Confirmed ${tickets} ticket${tickets > 1 ? 's' : ''}! View details in My Bookings.`,
-      });
-    } catch (error) {
-      setBookingError(extractErrorMessage(error, 'Could not complete booking'));
-    } finally {
-      setBookingSubmitting(false);
-    }
-  };
-
-  const handleConfirmWaitlist = async (eventId, ticketsRequested) => {
-    setWaitlistError('');
-    setWaitlistSubmitting(true);
-    try {
-      const data = await joinWaitlist(eventId, ticketsRequested);
-      setWaitlistTarget(null);
-      setToast({
-        type: 'success',
-        message: `Joined waitlist at queue #${data.position}. We will alert you when seats open!`,
-      });
-    } catch (error) {
-      setWaitlistError(extractErrorMessage(error, 'Could not join waitlist'));
-    } finally {
-      setWaitlistSubmitting(false);
-    }
-  };
-
-  const handleLeaveWaitlist = async (event) => {
-    try {
-      await leaveWaitlist(event._id);
-      setToast({
-        type: 'success',
-        message: `Removed from waitlist for "${event.name}".`,
-      });
-    } catch (error) {
-      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not leave waitlist') });
-    }
-  };
-
   const displayedEvents = useMemo(() => {
     if (savedView === 'wishlist') {
-      return events.filter((evt) => wishlistIds.has(evt._id));
+      return events.filter((evt) => actions.wishlistIds.has(evt._id));
     }
     if (savedView === 'favorites') {
-      return events.filter((evt) => favoriteIds.has(evt._id));
+      return events.filter((evt) => actions.favoriteIds.has(evt._id));
     }
     return events;
-  }, [events, savedView, wishlistIds, favoriteIds]);
+  }, [events, savedView, actions.wishlistIds, actions.favoriteIds]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
@@ -213,99 +103,108 @@ export default function HomePage() {
         isSearching={searching}
       />
 
-      <div className="flex flex-wrap items-center gap-2">
-        <button
-          type="button"
-          onClick={() => setSavedView('all')}
-          className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            savedView === 'all'
-              ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
-              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
-          }`}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => setSavedView('all')}
+            className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              savedView === 'all'
+                ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+                : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+            }`}
+          >
+            All Upcoming ({events.length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSavedView('wishlist')}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              savedView === 'wishlist'
+                ? 'border-[#1E4D3B] bg-[#1E4D3B] text-white'
+                : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#1E4D3B]'
+            }`}
+          >
+            <Bookmark className="h-3.5 w-3.5" />
+            Wishlisted ({events.filter((e) => actions.wishlistIds.has(e._id)).length})
+          </button>
+          <button
+            type="button"
+            onClick={() => setSavedView('favorites')}
+            className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+              savedView === 'favorites'
+                ? 'border-[#C84B31] bg-[#C84B31] text-white'
+                : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#C84B31]'
+            }`}
+          >
+            <Heart className="h-3.5 w-3.5" />
+            Favorites ({events.filter((e) => actions.favoriteIds.has(e._id)).length})
+          </button>
+        </div>
+
+        <div
+          className="inline-flex rounded-lg border border-[#D8CEBE] bg-white p-1"
+          role="group"
+          aria-label="Schedule display mode"
         >
-          All Upcoming ({events.length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setSavedView('wishlist')}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            savedView === 'wishlist'
-              ? 'border-[#1E4D3B] bg-[#1E4D3B] text-white'
-              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#1E4D3B]'
-          }`}
-        >
-          <Bookmark className="h-3.5 w-3.5" />
-          Wishlisted ({events.filter((e) => wishlistIds.has(e._id)).length})
-        </button>
-        <button
-          type="button"
-          onClick={() => setSavedView('favorites')}
-          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
-            savedView === 'favorites'
-              ? 'border-[#C84B31] bg-[#C84B31] text-white'
-              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#C84B31]'
-          }`}
-        >
-          <Heart className="h-3.5 w-3.5" />
-          Favorites ({events.filter((e) => favoriteIds.has(e._id)).length})
-        </button>
+          <button
+            type="button"
+            onClick={() => setDisplayMode('grid')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              displayMode === 'grid'
+                ? 'bg-[#181615] text-[#FAF7F2]'
+                : 'text-[#5C554E] hover:text-[#181615]'
+            }`}
+          >
+            <LayoutGrid className="h-3.5 w-3.5" />
+            Cards
+          </button>
+          <button
+            type="button"
+            onClick={() => setDisplayMode('calendar')}
+            className={`inline-flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-semibold transition-colors ${
+              displayMode === 'calendar'
+                ? 'bg-[#C84B31] text-white'
+                : 'text-[#5C554E] hover:text-[#C84B31]'
+            }`}
+          >
+            <CalendarDays className="h-3.5 w-3.5" />
+            Calendar
+          </button>
+        </div>
       </div>
 
-      <EventList
-        events={displayedEvents}
-        loading={loading}
-        favoriteIds={favoriteIds}
-        wishlistIds={wishlistIds}
-        waitlistByEventId={waitlistByEventId}
-        onToggleFavorite={handleToggleFavorite}
-        onToggleWishlist={handleToggleWishlist}
-        onOpenReviews={setReviewTarget}
-        onJoinWaitlist={(event) => {
-          setWaitlistError('');
-          setWaitlistTarget(event);
-        }}
-        onLeaveWaitlist={handleLeaveWaitlist}
-        onBook={(event) => {
-          setBookingError('');
-          setSelectedEvent(event);
-        }}
-      />
+      {displayMode === 'calendar' ? (
+        <EventCalendar
+          events={displayedEvents}
+          loading={loading}
+          favoriteIds={actions.favoriteIds}
+          wishlistIds={actions.wishlistIds}
+          waitlistByEventId={actions.waitlistByEventId}
+          onToggleFavorite={actions.handleToggleFavorite}
+          onToggleWishlist={actions.handleToggleWishlist}
+          onOpenReviews={actions.setReviewTarget}
+          onJoinWaitlist={actions.openWaitlistModal}
+          onLeaveWaitlist={actions.handleLeaveWaitlist}
+          onBook={actions.openBookingModal}
+        />
+      ) : (
+        <EventList
+          events={displayedEvents}
+          loading={loading}
+          favoriteIds={actions.favoriteIds}
+          wishlistIds={actions.wishlistIds}
+          waitlistByEventId={actions.waitlistByEventId}
+          onToggleFavorite={actions.handleToggleFavorite}
+          onToggleWishlist={actions.handleToggleWishlist}
+          onOpenReviews={actions.setReviewTarget}
+          onJoinWaitlist={actions.openWaitlistModal}
+          onLeaveWaitlist={actions.handleLeaveWaitlist}
+          onBook={actions.openBookingModal}
+        />
+      )}
 
-      <BookTicketModal
-        key={selectedEvent?._id || 'closed'}
-        event={selectedEvent}
-        isOpen={Boolean(selectedEvent)}
-        onClose={() => setSelectedEvent(null)}
-        onConfirm={handleConfirmBooking}
-        isSubmitting={bookingSubmitting}
-        error={bookingError}
-        enablePayment
-      />
-
-      <JoinWaitlistModal
-        key={waitlistTarget?._id || 'waitlist-closed'}
-        event={waitlistTarget}
-        isOpen={Boolean(waitlistTarget)}
-        onClose={() => setWaitlistTarget(null)}
-        onConfirm={handleConfirmWaitlist}
-        isSubmitting={waitlistSubmitting}
-        error={waitlistError}
-      />
-
-      <EventReviewsModal
-        key={reviewTarget?._id || 'reviews-closed'}
-        event={reviewTarget}
-        isOpen={Boolean(reviewTarget)}
-        onClose={() => setReviewTarget(null)}
-        onRatingUpdated={(eventId, stats) => {
-          setEvents((prev) =>
-            prev.map((evt) => (evt._id === eventId ? { ...evt, ...stats } : evt))
-          );
-          updateSavedEventRating(eventId, stats);
-        }}
-      />
-
-      <Toast toast={toast} onDismiss={() => setToast(null)} />
+      <EventActionModals actions={actions} />
     </div>
   );
 }
