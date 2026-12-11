@@ -100,7 +100,20 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 
 ---
 
-### 3.6 Mandatory Business Rules
+### 3.6 Waitlist Management & Notifications (Protected)
+| Endpoint | Method | Access | Description |
+| --- | --- | --- | --- |
+| `/api/events/:id/waitlist` | `POST` | Authenticated | Join FIFO waitlist (`{ ticketsRequested }`) when sold out. |
+| `/api/events/:id/waitlist` | `DELETE` | Authenticated | Leave waitlist for an event. |
+| `/api/events/:id/waitlist` | `GET` | Admin | View FIFO waitlist queue for an event. |
+| `/api/waitlist/me` | `GET` | Authenticated | List logged-in user's active waitlist entries with queue position. |
+| `/api/notifications` | `GET` | Authenticated | Retrieve seat-availability notifications and unread count. |
+| `/api/notifications/:id/read` | `PATCH` | Owner | Mark notification as read. |
+| `/api/notifications/read-all` | `PATCH` | Authenticated | Mark all notifications as read. |
+
+---
+
+### 3.7 Mandatory Business Rules
 1. **Unique Event Code**:
    - No two events may share `eventCode` (case-normalized or exact trimmed uniqueness enforced in service + DB unique index).
    - Creating or updating an event with an existing `eventCode` must fail with `409 Conflict` and a clear error message.
@@ -141,7 +154,10 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 5. **Event Reviews & Ratings Modal (`EventReviewsModal`)**
    - Accessible from every `EventCard` (rating summary pill) and `BookingCard` ("Rate & Review").
    - Displays 5-star rating breakdown, interactive 1–5 star selector, edit/delete for review authors, and Admin moderation delete.
-6. **Admin Console (`/admin`)**
+6. **Waitlist & Seat Alerts (`/waitlist` & Navbar Bell)**
+   - Sold-out cards offer **Join Waitlist** (`JoinWaitlistModal`) and **Leave Waitlist** actions with queue position badges.
+   - Navbar notification bell displays unread seat-availability alerts triggered automatically on Admin `add-seats` or patron booking cancellations.
+7. **Admin Console (`/admin`)**
    - Protected by `AdminRoute`.
    - View all events (including seat counts and quick actions).
    - Create Event modal/form, Edit Event modal/form, Delete Event confirmation, and **Add Seats** modal/control.
