@@ -5,9 +5,11 @@ const validate = require('../middlewares/validate.middleware');
 const { validateCreateEventBody, validateUpdateEventBody } = require('../validators/event.validator');
 const { validateBookTicketsBody, validateAddSeatsBody } = require('../validators/booking.validator');
 const { validateCreateReviewBody } = require('../validators/review.validator');
+const { validateJoinWaitlistBody } = require('../validators/waitlist.validator');
 const eventController = require('../controllers/event.controller');
 const bookingController = require('../controllers/booking.controller');
 const reviewController = require('../controllers/review.controller');
+const waitlistController = require('../controllers/waitlist.controller');
 
 const router = express.Router();
 
@@ -40,5 +42,9 @@ router.post(
 
 router.get('/:id/reviews', reviewController.getEventReviews);
 router.post('/:id/reviews', validate(validateCreateReviewBody), reviewController.createReview);
+
+router.get('/:id/waitlist', authorizeRoles('admin'), waitlistController.getEventWaitlist);
+router.post('/:id/waitlist', validate(validateJoinWaitlistBody), waitlistController.joinWaitlist);
+router.delete('/:id/waitlist', waitlistController.leaveWaitlist);
 
 module.exports = router;

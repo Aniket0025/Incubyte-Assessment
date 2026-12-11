@@ -7,10 +7,12 @@ class BookingService {
   /**
    * @param {import('../repositories/booking.repository')} bookingRepository
    * @param {import('../repositories/event.repository')} eventRepository
+   * @param {import('./waitlist.service')} [waitlistService]
    */
-  constructor(bookingRepository, eventRepository) {
+  constructor(bookingRepository, eventRepository, waitlistService = null) {
     this.bookingRepository = bookingRepository;
     this.eventRepository = eventRepository;
+    this.waitlistService = waitlistService;
   }
 
   /**
@@ -55,7 +57,7 @@ class BookingService {
 
     try {
       const totalPrice = Number((event.ticketPrice * tickets).toFixed(2));
-      return await this.bookingRepository.create({
+      const booking = await this.bookingRepository.create({
         user: userId,
         event: eventId,
         tickets,
@@ -63,6 +65,10 @@ class BookingService {
         bookedAt: new Date(),
         status: 'confirmed',
       });
+      if (this.waitlistService) {
+        await this.waitlistService.markFulfilledIfWaitlisted(userId, eventId);
+      }
+      return booking;
     } catch (error) {
       // Roll back seat decrement if creating the booking document fails.
       await this.eventRepository.incrementSeats(eventId, tickets);
@@ -82,6 +88,10 @@ class BookingService {
     const updatedEvent = await this.eventRepository.incrementSeats(eventId, seats);
     if (!updatedEvent) {
       throw new AppError('Event not found', 404);
+    }
+
+    if (this.waitlistService) {
+      await this.waitlistService.notifyAvailableSeats(updatedEvent);
     }
 
     return updatedEvent;
@@ -131,7 +141,11 @@ class BookingService {
     }
 
     const eventId = booking.event._id ? booking.event._id.toString() : booking.event.toString();
-    await this.eventRepository.incrementSeats(eventId, booking.tickets);
+    const updatedEvent = await this.eventRepository.incrementSeats(eventId, booking.tickets);
+
+    if (this.waitlistService && updatedEvent) {
+      await this.waitlistService.notifyAvailableSeats(updatedEvent);
+    }
 
     return cancelledBooking;
   }

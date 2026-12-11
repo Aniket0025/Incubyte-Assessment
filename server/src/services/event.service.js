@@ -8,11 +8,21 @@ class EventService {
    * @param {import('../repositories/event.repository')} eventRepository
    * @param {import('../repositories/user.repository')} [userRepository]
    * @param {import('../repositories/review.repository')} [reviewRepository]
+   * @param {import('../repositories/waitlist.repository')} [waitlistRepository]
+   * @param {import('../repositories/notification.repository')} [notificationRepository]
    */
-  constructor(eventRepository, userRepository = null, reviewRepository = null) {
+  constructor(
+    eventRepository,
+    userRepository = null,
+    reviewRepository = null,
+    waitlistRepository = null,
+    notificationRepository = null
+  ) {
     this.eventRepository = eventRepository;
     this.userRepository = userRepository;
     this.reviewRepository = reviewRepository;
+    this.waitlistRepository = waitlistRepository;
+    this.notificationRepository = notificationRepository;
   }
 
   normalizeCode(code) {
@@ -143,6 +153,12 @@ class EventService {
     }
     if (this.reviewRepository) {
       await this.reviewRepository.deleteByEvent(eventId);
+    }
+    if (this.waitlistRepository) {
+      await this.waitlistRepository.deleteByEvent(eventId);
+    }
+    if (this.notificationRepository) {
+      await this.notificationRepository.deleteByEvent(eventId);
     }
     return deleted;
   }
