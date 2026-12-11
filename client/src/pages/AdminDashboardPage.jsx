@@ -1,8 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
-import { Plus, BarChart3, CalendarRange, QrCode } from 'lucide-react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Plus, BarChart3, CalendarRange, QrCode, Search } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { analyticsApi } from '../api/analyticsApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import { isEventStarted } from '../utils/formatters';
 import { useWaitlist } from '../hooks/useWaitlist';
 import AdminAnalyticsSection from '../components/admin/AdminAnalyticsSection';
 import AdminEventTable from '../components/admin/AdminEventTable';
@@ -35,6 +36,9 @@ export default function AdminDashboardPage() {
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
+
+  const [inventorySearch, setInventorySearch] = useState('');
+  const [inventoryStatusFilter, setInventoryStatusFilter] = useState('all');
 
   const [toast, setToast] = useState(null);
 
@@ -132,6 +136,32 @@ export default function AdminDashboardPage() {
   const totalSeats = events.reduce((sum, evt) => sum + (evt.seatsAvailable || 0), 0);
   const soldOutCount = events.filter((evt) => evt.seatsAvailable === 0).length;
 
+  const filteredEvents = useMemo(() => {
+    const query = inventorySearch.trim().toLowerCase();
+    return events.filter((evt) => {
+      if (query) {
+        const matchesQuery =
+          evt.name?.toLowerCase().includes(query) ||
+          evt.eventCode?.toLowerCase().includes(query) ||
+          evt.venue?.toLowerCase().includes(query) ||
+          evt.category?.toLowerCase().includes(query);
+        if (!matchesQuery) return false;
+      }
+
+      const ended = isEventStarted(evt.dateTime);
+      if (inventoryStatusFilter === 'upcoming') {
+        return !ended;
+      }
+      if (inventoryStatusFilter === 'soldout') {
+        return !ended && evt.seatsAvailable === 0;
+      }
+      if (inventoryStatusFilter === 'past') {
+        return ended;
+      }
+      return true;
+    });
+  }, [events, inventorySearch, inventoryStatusFilter]);
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
       <section className="flex flex-col justify-between gap-4 border-b border-[#E5DDD0] pb-6 sm:flex-row sm:items-end">
@@ -206,6 +236,16 @@ export default function AdminDashboardPage() {
           analytics={analytics}
           loading={analyticsLoading}
           onRefresh={loadAnalytics}
+          onQuickAddSeats={(alertEvent) => {
+            const matched = events.find((e) => e._id === alertEvent.eventId) || {
+              _id: alertEvent.eventId,
+              eventCode: alertEvent.eventCode,
+              name: alertEvent.name,
+              seatsAvailable: alertEvent.seatsAvailable,
+            };
+            setSeatsError('');
+            setSeatsTarget(matched);
+          }}
           refreshing={analyticsLoading}
         />
       )}
@@ -239,11 +279,47 @@ export default function AdminDashboardPage() {
             </div>
           </div>
 
+          <div className="flex flex-col gap-3 rounded-xl border border-[#E5DDD0] bg-[#F2EDE4]/70 p-4 sm:flex-row sm:items-center sm:justify-between">
+            <div className="relative flex-1 sm:max-w-xs">
+              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C837A]" />
+              <input
+                type="text"
+                value={inventorySearch}
+                onChange={(e) => setInventorySearch(e.target.value)}
+                placeholder="Search code, title, venue..."
+                aria-label="Filter inventory"
+                className="w-full rounded-lg border border-[#D8CEBE] bg-white py-2 pr-3 pl-8.5 text-sm text-[#181615] focus:border-[#C84B31] focus:outline-none"
+              />
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {[
+                { id: 'all', label: 'All' },
+                { id: 'upcoming', label: 'Upcoming' },
+                { id: 'soldout', label: 'Sold Out' },
+                { id: 'past', label: 'Ended' },
+              ].map((pill) => (
+                <button
+                  key={pill.id}
+                  type="button"
+                  onClick={() => setInventoryStatusFilter(pill.id)}
+                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
+                    inventoryStatusFilter === pill.id
+                      ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+                      : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+                  }`}
+                >
+                  {pill.label}
+                </button>
+              ))}
+            </div>
+          </div>
+
           {loading ? (
             <div className="h-56 animate-pulse rounded-xl border border-[#E5DDD0] bg-white" />
           ) : (
             <AdminEventTable
-              events={events}
+              events={filteredEvents}
               onEdit={(event) => {
                 setEditingEvent(event);
                 setFormError('');
