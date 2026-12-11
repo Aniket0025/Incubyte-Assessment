@@ -5,13 +5,14 @@
 export const getDemoAccounts = () => {
   const accounts = [];
 
+  const userName = import.meta.env.VITE_DEMO_USER_NAME?.trim();
   const userEmail = import.meta.env.VITE_DEMO_USER_EMAIL?.trim();
   const userPassword = import.meta.env.VITE_DEMO_USER_PASSWORD;
   if (userEmail && userPassword) {
     accounts.push({
       id: 'patron',
       role: 'USER',
-      label: 'Patron Demo',
+      label: userName || 'Aniket',
       subtitle: 'Browse shows, book seats, apply promos & view QR passes',
       email: userEmail,
       password: userPassword,
