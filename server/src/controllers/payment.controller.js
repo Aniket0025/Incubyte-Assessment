@@ -1,9 +1,14 @@
 const asyncHandler = require('../utils/asyncHandler');
 const PaymentRepository = require('../repositories/payment.repository');
 const EventRepository = require('../repositories/event.repository');
+const BookingRepository = require('../repositories/booking.repository');
 const PaymentService = require('../services/payment.service');
 
-const paymentService = new PaymentService(new PaymentRepository(), new EventRepository());
+const paymentService = new PaymentService(
+  new PaymentRepository(),
+  new EventRepository(),
+  new BookingRepository()
+);
 
 const simulatePayment = asyncHandler(async (req, res) => {
   const payment = await paymentService.simulatePayment(req.user.userId, req.body);

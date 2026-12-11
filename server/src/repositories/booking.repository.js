@@ -63,6 +63,28 @@ class BookingRepository {
       { returnDocument: 'after' }
     ).populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable');
   }
+
+  /**
+   * Collect all unique seat numbers currently reserved by confirmed bookings for an event.
+   * @param {string} eventId
+   * @returns {Promise<string[]>}
+   */
+  async findConfirmedSeatsByEvent(eventId) {
+    const bookings = await Booking.find(
+      { event: eventId, status: 'confirmed', seatNumbers: { $exists: true, $ne: [] } },
+      { seatNumbers: 1, _id: 0 }
+    ).lean();
+
+    const seats = new Set();
+    for (const booking of bookings) {
+      for (const seat of booking.seatNumbers || []) {
+        if (typeof seat === 'string' && seat.trim()) {
+          seats.add(seat.trim().toUpperCase());
+        }
+      }
+    }
+    return Array.from(seats);
+  }
 }
 
 module.exports = BookingRepository;

@@ -1,5 +1,10 @@
 const AppError = require('../utils/AppError');
-const { generateSeatMap, getValidSeatSet } = require('../utils/seatMap.util');
+const {
+  generateSeatMap,
+  normalizeSeatNumbers,
+  assertSeatsWithinCapacity,
+  resolveEventBookedSeats,
+} = require('../utils/seatMap.util');
 
 /**
  * Business logic for ticket bookings, seat selection, seat replenishment, and cancellations.
@@ -43,20 +48,16 @@ class BookingService {
    * @returns {string[]}
    */
   normalizeSeatNumbers(seatNumbers) {
-    if (!Array.isArray(seatNumbers) || seatNumbers.length === 0) {
-      throw new AppError('seatNumbers must be a non-empty array', 400);
-    }
-    const normalized = seatNumbers.map((seat) => {
-      if (typeof seat !== 'string' || !seat.trim()) {
-        throw new AppError('Invalid seat label', 400);
-      }
-      return seat.trim().toUpperCase();
-    });
+    return normalizeSeatNumbers(seatNumbers);
+  }
 
-    if (new Set(normalized).size !== normalized.length) {
-      throw new AppError('Duplicate seat numbers cannot be selected', 400);
-    }
-    return normalized;
+  /**
+   * Merge booked seats tracked on the event document with any confirmed bookings' seats.
+   * @param {object} event
+   * @returns {Promise<string[]>}
+   */
+  async resolveBookedSeats(event) {
+    return resolveEventBookedSeats(event, this.bookingRepository);
   }
 
   /**
@@ -69,7 +70,7 @@ class BookingService {
       throw new AppError('Event not found', 404);
     }
 
-    const bookedSeats = (event.bookedSeats || []).map((s) => s.toUpperCase());
+    const bookedSeats = await this.resolveBookedSeats(event);
     const totalSeats = event.seatsAvailable + bookedSeats.length;
     const seats = generateSeatMap(totalSeats, bookedSeats);
 
@@ -127,11 +128,17 @@ class BookingService {
     }
 
     if (normalizedSeats) {
-      const totalCapacity = event.seatsAvailable + (event.bookedSeats?.length || 0);
-      const validSet = getValidSeatSet(totalCapacity);
-      const invalidSeat = normalizedSeats.find((seat) => !validSet.has(seat));
-      if (invalidSeat) {
-        throw new AppError(`Seat "${invalidSeat}" does not exist for this event`, 400);
+      const bookedSeats = await this.resolveBookedSeats(event);
+      const totalCapacity = event.seatsAvailable + bookedSeats.length;
+      assertSeatsWithinCapacity(normalizedSeats, totalCapacity);
+
+      const bookedSet = new Set(bookedSeats);
+      const alreadyBooked = normalizedSeats.filter((seat) => bookedSet.has(seat));
+      if (alreadyBooked.length > 0) {
+        throw new AppError(
+          `Seat(s) ${alreadyBooked.join(', ')} are already booked`,
+          409
+        );
       }
     }
 

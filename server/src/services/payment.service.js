@@ -1,5 +1,10 @@
 const crypto = require('crypto');
 const AppError = require('../utils/AppError');
+const {
+  normalizeSeatNumbers,
+  assertSeatsWithinCapacity,
+  resolveEventBookedSeats,
+} = require('../utils/seatMap.util');
 
 const SUPPORTED_METHODS = ['card', 'upi', 'netbanking', 'wallet'];
 
@@ -10,10 +15,12 @@ class PaymentService {
   /**
    * @param {import('../repositories/payment.repository')} paymentRepository
    * @param {import('../repositories/event.repository')} eventRepository
+   * @param {import('../repositories/booking.repository')} [bookingRepository]
    */
-  constructor(paymentRepository, eventRepository) {
+  constructor(paymentRepository, eventRepository, bookingRepository = null) {
     this.paymentRepository = paymentRepository;
     this.eventRepository = eventRepository;
+    this.bookingRepository = bookingRepository;
   }
 
   generateTransactionId() {
@@ -59,7 +66,15 @@ class PaymentService {
       throw new AppError(`Unsupported payment method "${method}"`, 400);
     }
 
-    const ticketCount = this.resolveTicketCount(payload);
+    let normalizedSeats = null;
+    if (payload.seatNumbers !== undefined) {
+      normalizedSeats = normalizeSeatNumbers(payload.seatNumbers);
+      if (payload.tickets !== undefined && payload.tickets !== normalizedSeats.length) {
+        throw new AppError('tickets count must match selected seatNumbers', 400);
+      }
+    }
+
+    const ticketCount = normalizedSeats ? normalizedSeats.length : this.resolveTicketCount(payload);
     const event = await this.eventRepository.findById(payload.eventId);
     if (!event) {
       throw new AppError('Event not found', 404);
@@ -71,6 +86,21 @@ class PaymentService {
 
     if (event.seatsAvailable < ticketCount) {
       throw new AppError('Not enough seats available for this payment', 409);
+    }
+
+    if (normalizedSeats) {
+      const bookedSeats = await resolveEventBookedSeats(event, this.bookingRepository);
+      const bookedSet = new Set(bookedSeats);
+      const totalCapacity = event.seatsAvailable + bookedSet.size;
+      assertSeatsWithinCapacity(normalizedSeats, totalCapacity);
+
+      const alreadyBooked = normalizedSeats.filter((seat) => bookedSet.has(seat));
+      if (alreadyBooked.length > 0) {
+        throw new AppError(
+          `Seat(s) ${alreadyBooked.join(', ')} are already booked`,
+          409
+        );
+      }
     }
 
     const amount = Number((event.ticketPrice * ticketCount).toFixed(2));
