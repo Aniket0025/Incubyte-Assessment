@@ -13,6 +13,8 @@ describe('AnalyticsService (Unit)', () => {
       getDailyBookingTrend: jest.fn(),
       getRecentBookings: jest.fn(),
       getOperationalCounts: jest.fn(),
+      getPaymentBreakdown: jest.fn(),
+      getAttentionEvents: jest.fn(),
     };
     analyticsService = new AnalyticsService(mockAnalyticsRepo);
   });
@@ -60,6 +62,17 @@ describe('AnalyticsService (Unit)', () => {
     mockAnalyticsRepo.getRecentBookings.mockResolvedValue([
       { _id: 'bkg-1', totalPrice: 240, status: 'confirmed' },
     ]);
+    mockAnalyticsRepo.getPaymentBreakdown.mockResolvedValue({
+      refundedAmount: 150,
+      failedPaymentsCount: 2,
+      byMethod: [
+        { method: 'card', amount: 1800, count: 6 },
+        { method: 'upi', amount: 600, count: 2 },
+      ],
+    });
+    mockAnalyticsRepo.getAttentionEvents.mockResolvedValue([
+      { eventId: 'evt-2', eventCode: 'THE-02', name: 'Sold Out Show', seatsAvailable: 0, waitlistCount: 3 },
+    ]);
 
     const result = await analyticsService.getDashboardAnalytics();
 
@@ -79,11 +92,15 @@ describe('AnalyticsService (Unit)', () => {
       ticketsCheckedIn: 12,
       validTicketsPendingEntry: 18,
       averageEventRating: 4.6,
+      refundedAmount: 150,
+      failedPaymentsCount: 2,
     });
     expect(result.revenueByCategory).toHaveLength(2);
     expect(result.topEvents[0].occupancyRate).toBe(80);
     expect(result.bookingTrend).toHaveLength(1);
     expect(result.recentBookings).toHaveLength(1);
+    expect(result.paymentBreakdown).toHaveLength(2);
+    expect(result.attentionEvents).toHaveLength(1);
   });
 
   it('handles zero bookings and zero seats safely without NaN', async () => {
@@ -110,10 +127,18 @@ describe('AnalyticsService (Unit)', () => {
     mockAnalyticsRepo.getTopEvents.mockResolvedValue([]);
     mockAnalyticsRepo.getDailyBookingTrend.mockResolvedValue([]);
     mockAnalyticsRepo.getRecentBookings.mockResolvedValue([]);
+    mockAnalyticsRepo.getPaymentBreakdown.mockResolvedValue({
+      refundedAmount: 0,
+      failedPaymentsCount: 0,
+      byMethod: [],
+    });
+    mockAnalyticsRepo.getAttentionEvents.mockResolvedValue([]);
 
     const result = await analyticsService.getDashboardAnalytics();
 
     expect(result.overview.occupancyRate).toBe(0);
     expect(result.overview.cancellationRate).toBe(0);
+    expect(result.paymentBreakdown).toEqual([]);
+    expect(result.attentionEvents).toEqual([]);
   });
 });

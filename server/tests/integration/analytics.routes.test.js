@@ -120,8 +120,15 @@ describe('Admin Analytics Endpoint (GET /api/admin/analytics)', () => {
     expect(res.status).toBe(200);
     expect(res.body.success).toBe(true);
 
-    const { overview, revenueByCategory, topEvents, bookingTrend, recentBookings } =
-      res.body.data;
+    const {
+      overview,
+      revenueByCategory,
+      topEvents,
+      bookingTrend,
+      recentBookings,
+      paymentBreakdown,
+      attentionEvents,
+    } = res.body.data;
 
     expect(overview).toMatchObject({
       totalRevenue: 300,
@@ -138,7 +145,14 @@ describe('Admin Analytics Endpoint (GET /api/admin/analytics)', () => {
       activeWaitlistRequests: 1,
       ticketsCheckedIn: 1,
       validTicketsPendingEntry: 2,
+      refundedAmount: 0,
+      failedPaymentsCount: 0,
     });
+
+    expect(Array.isArray(paymentBreakdown)).toBe(true);
+    expect(attentionEvents.some((e) => e.eventCode === 'AN-THE-2' && e.waitlistCount === 1)).toBe(
+      true
+    );
 
     expect(revenueByCategory).toHaveLength(1);
     expect(revenueByCategory[0]).toMatchObject({
