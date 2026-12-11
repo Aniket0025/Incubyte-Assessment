@@ -2,7 +2,13 @@ import { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, AlertCircle, User, ShieldCheck, Eye, EyeOff, Sparkles } from 'lucide-react';
 
-export default function LoginForm({ onSubmit, isSubmitting, error, demoAccounts = [] }) {
+export default function LoginForm({
+  onSubmit,
+  onDemoSignIn = null,
+  isSubmitting,
+  error,
+  demoAccounts = [],
+}) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
@@ -14,14 +20,22 @@ export default function LoginForm({ onSubmit, isSubmitting, error, demoAccounts 
   };
 
   const handleFillDemo = (account) => {
-    setEmail(account.email);
-    setPassword(account.password);
+    setEmail(account.email || '');
+    if (account.password) {
+      setPassword(account.password);
+    }
   };
 
   const handleInstantSignIn = (account) => {
-    setEmail(account.email);
-    setPassword(account.password);
-    onSubmit({ email: account.email, password: account.password });
+    if (typeof onDemoSignIn === 'function') {
+      onDemoSignIn(account);
+      return;
+    }
+    setEmail(account.email || '');
+    if (account.password) {
+      setPassword(account.password);
+      onSubmit({ email: account.email, password: account.password });
+    }
   };
 
   return (
@@ -115,6 +129,7 @@ export default function LoginForm({ onSubmit, isSubmitting, error, demoAccounts 
               const isAdminRole = account.role === 'ADMIN';
               const Icon = isAdminRole ? ShieldCheck : User;
               const isRevealed = revealedDemoId === account.id;
+              const hasLocalPassword = Boolean(account.password);
 
               return (
                 <div
@@ -146,41 +161,47 @@ export default function LoginForm({ onSubmit, isSubmitting, error, demoAccounts 
 
                     <div className="space-y-0.5 rounded-lg border border-[#E5DDD0] bg-white px-2.5 py-1.5 font-mono text-[11px] text-[#181615]">
                       <p className="truncate">{account.email}</p>
-                      <div className="flex items-center justify-between gap-2 text-[#5C554E]">
-                        <span className="truncate">
-                          {isRevealed ? account.password : '••••••••••••'}
-                        </span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setRevealedDemoId((curr) => (curr === account.id ? '' : account.id))
-                          }
-                          aria-label={
-                            isRevealed
-                              ? `Hide ${account.label} password`
-                              : `Reveal ${account.label} password`
-                          }
-                          className="shrink-0 text-[#8C837A] hover:text-[#181615]"
-                        >
-                          {isRevealed ? (
-                            <EyeOff className="h-3 w-3" />
-                          ) : (
-                            <Eye className="h-3 w-3" />
-                          )}
-                        </button>
-                      </div>
+                      {hasLocalPassword ? (
+                        <div className="flex items-center justify-between gap-2 text-[#5C554E]">
+                          <span className="truncate">
+                            {isRevealed ? account.password : '••••••••••••'}
+                          </span>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setRevealedDemoId((curr) => (curr === account.id ? '' : account.id))
+                            }
+                            aria-label={
+                              isRevealed
+                                ? `Hide ${account.label} password`
+                                : `Reveal ${account.label} password`
+                            }
+                            className="shrink-0 text-[#8C837A] hover:text-[#181615]"
+                          >
+                            {isRevealed ? (
+                              <EyeOff className="h-3 w-3" />
+                            ) : (
+                              <Eye className="h-3 w-3" />
+                            )}
+                          </button>
+                        </div>
+                      ) : (
+                        <p className="text-[10px] text-[#1E4D3B]">1-click instant demo session</p>
+                      )}
                     </div>
                   </div>
 
                   <div className="flex items-center gap-2 pt-0.5">
-                    <button
-                      type="button"
-                      disabled={isSubmitting}
-                      onClick={() => handleFillDemo(account)}
-                      className="flex-1 rounded-lg border border-[#D8CEBE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181615] transition-colors hover:border-[#181615] disabled:opacity-50"
-                    >
-                      Fill
-                    </button>
+                    {hasLocalPassword && (
+                      <button
+                        type="button"
+                        disabled={isSubmitting}
+                        onClick={() => handleFillDemo(account)}
+                        className="flex-1 rounded-lg border border-[#D8CEBE] bg-white px-2.5 py-1.5 text-xs font-semibold text-[#181615] transition-colors hover:border-[#181615] disabled:opacity-50"
+                      >
+                        Fill
+                      </button>
+                    )}
                     <button
                       type="button"
                       disabled={isSubmitting}
@@ -191,7 +212,7 @@ export default function LoginForm({ onSubmit, isSubmitting, error, demoAccounts 
                           : 'bg-[#1E4D3B] hover:bg-[#15382A]'
                       }`}
                     >
-                      Sign In
+                      {hasLocalPassword ? 'Sign In' : `Sign In as ${account.label}`}
                     </button>
                   </div>
                 </div>

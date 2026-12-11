@@ -1,22 +1,39 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Navigate, useNavigate } from 'react-router-dom';
 import { Ticket } from 'lucide-react';
 import { authApi } from '../api/authApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useAuth } from '../hooks/useAuth';
 import LoginForm from '../components/auth/LoginForm';
-import { getDemoAccounts } from '../config/demoAccounts';
+import { getDemoAccounts, mergeDemoAccounts } from '../config/demoAccounts';
 
 export default function LoginPage() {
   const { isAuthenticated, loginSession } = useAuth();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
-  const demoAccounts = getDemoAccounts();
+  const [remoteDemos, setRemoteDemos] = useState([]);
+
+  useEffect(() => {
+    let active = true;
+    authApi
+      .getDemoAccounts()
+      .then((list) => {
+        if (active && Array.isArray(list)) {
+          setRemoteDemos(list);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
   }
+
+  const demoAccounts = mergeDemoAccounts(getDemoAccounts(), remoteDemos);
 
   const handleLogin = async (credentials) => {
     setError('');
@@ -27,6 +44,23 @@ export default function LoginPage() {
       navigate(authData.user.role === 'admin' ? '/admin' : '/', { replace: true });
     } catch (err) {
       setError(extractErrorMessage(err, 'Invalid email or password'));
+    } finally {
+      setIsSubmitting(false);
+    }
+  };
+
+  const handleDemoSignIn = async (account) => {
+    setError('');
+    setIsSubmitting(true);
+    try {
+      const role = account.role === 'ADMIN' ? 'admin' : 'user';
+      const authData = account.password
+        ? await authApi.login({ email: account.email, password: account.password })
+        : await authApi.demoLogin(role);
+      loginSession(authData);
+      navigate(authData.user.role === 'admin' ? '/admin' : '/', { replace: true });
+    } catch (err) {
+      setError(extractErrorMessage(err, 'Could not sign in to demo account'));
     } finally {
       setIsSubmitting(false);
     }
@@ -68,6 +102,7 @@ export default function LoginPage() {
           </div>
           <LoginForm
             onSubmit={handleLogin}
+            onDemoSignIn={handleDemoSignIn}
             isSubmitting={isSubmitting}
             error={error}
             demoAccounts={demoAccounts}

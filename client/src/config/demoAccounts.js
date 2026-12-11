@@ -1,6 +1,7 @@
 /**
- * Non-production demo sign-in presets read from Vite environment variables.
- * Keep credentials out of source files; configure via `client/.env`.
+ * Non-production demo sign-in presets read from Vite environment variables,
+ * merged seamlessly with backend-advertised demo roles so 1-click demo login
+ * works even without exposing passwords in frontend env vars.
  */
 export const getDemoAccounts = () => {
   const accounts = [];
@@ -33,4 +34,21 @@ export const getDemoAccounts = () => {
   }
 
   return accounts;
+};
+
+/**
+ * Merge client env presets with server `/auth/demo-accounts` metadata.
+ */
+export const mergeDemoAccounts = (localAccounts = [], remoteAccounts = []) => {
+  const byId = new Map();
+  for (const item of remoteAccounts) {
+    if (item?.id) byId.set(item.id, item);
+  }
+  for (const item of localAccounts) {
+    if (item?.id) {
+      const existing = byId.get(item.id) || {};
+      byId.set(item.id, { ...existing, ...item });
+    }
+  }
+  return Array.from(byId.values());
 };

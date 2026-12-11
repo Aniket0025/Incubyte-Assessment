@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import {
   ArrowRight,
@@ -24,7 +24,7 @@ import {
 import { authApi } from '../api/authApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useAuth } from '../hooks/useAuth';
-import { getDemoAccounts } from '../config/demoAccounts';
+import { getDemoAccounts, mergeDemoAccounts } from '../config/demoAccounts';
 import { formatCurrency } from '../utils/formatters';
 
 const DEMO_SEATS = [
@@ -137,11 +137,28 @@ const JOURNEY_STEPS = [
 export default function LandingPage() {
   const { loginSession } = useAuth();
   const navigate = useNavigate();
-  const demoAccounts = getDemoAccounts();
+  const [remoteDemos, setRemoteDemos] = useState([]);
+  const demoAccounts = mergeDemoAccounts(getDemoAccounts(), remoteDemos);
 
   const [previewSeats, setPreviewSeats] = useState(['A4', 'A5']);
   const [demoLoadingRole, setDemoLoadingRole] = useState('');
   const [demoError, setDemoError] = useState('');
+
+  useEffect(() => {
+    if (typeof authApi.getDemoAccounts !== 'function') return undefined;
+    let active = true;
+    authApi
+      .getDemoAccounts()
+      .then((list) => {
+        if (active && Array.isArray(list)) {
+          setRemoteDemos(list);
+        }
+      })
+      .catch(() => {});
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const seatPrice = 850;
   const subtotal = previewSeats.length * seatPrice;
@@ -158,10 +175,10 @@ export default function LandingPage() {
     setDemoError('');
     setDemoLoadingRole(account.id);
     try {
-      const authData = await authApi.login({
-        email: account.email,
-        password: account.password,
-      });
+      const role = account.role === 'ADMIN' ? 'admin' : 'user';
+      const authData = account.password
+        ? await authApi.login({ email: account.email, password: account.password })
+        : await authApi.demoLogin(role);
       loginSession(authData);
       navigate(authData.user.role === 'admin' ? '/admin' : '/', { replace: true });
     } catch (err) {

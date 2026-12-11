@@ -20,4 +20,20 @@ const login = asyncHandler(async (req, res) => {
   });
 });
 
-module.exports = { register, login };
+const getDemoAccounts = asyncHandler(async (req, res) => {
+  const accounts = authService.getAvailableDemoAccounts();
+  res.status(200).json({
+    success: true,
+    data: accounts,
+  });
+});
+
+const demoLogin = asyncHandler(async (req, res) => {
+  const result = await authService.demoLogin(req.body?.role);
+  res.status(200).json({
+    success: true,
+    data: result,
+  });
+});
+
+module.exports = { register, login, getDemoAccounts, demoLogin };

@@ -24,6 +24,18 @@ const parseAllowedOrigins = (rawUrl) => {
 
 const clientUrls = parseAllowedOrigins(process.env.CLIENT_URL);
 
+const buildDemoAccount = (prefix, fallbackName, role) => {
+  const email = (process.env[`${prefix}_EMAIL`] || '').trim().toLowerCase();
+  const password = process.env[`${prefix}_PASSWORD`] || '';
+  if (!email || !password) return null;
+  return {
+    role,
+    name: (process.env[`${prefix}_NAME`] || fallbackName).trim(),
+    email,
+    password,
+  };
+};
+
 module.exports = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv,
@@ -32,6 +44,10 @@ module.exports = {
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   clientUrl: clientUrls[0] || 'http://localhost:5173',
   clientUrls,
+  demoAccounts: {
+    admin: buildDemoAccount('SEED_ADMIN', 'Box Office Admin', 'admin'),
+    user: buildDemoAccount('SEED_USER', 'Aniket', 'user'),
+  },
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     apiKey: process.env.CLOUDINARY_API_KEY || '',
