@@ -39,16 +39,18 @@ export default function WaitlistPage() {
     }
   };
 
-  const handleConfirmBooking = async (eventId, tickets, seatNumbers) => {
+  const handleConfirmBooking = async (eventId, tickets, seatNumbers, paymentId, payment) => {
     setBookingError('');
     setBookingSubmitting(true);
     try {
-      await bookingApi.bookTickets(eventId, tickets, seatNumbers);
+      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId);
       await refreshWaitlistAndNotifications();
       setSelectedEvent(null);
       setToast({
         type: 'success',
-        message: `Confirmed ${tickets} ticket${tickets > 1 ? 's' : ''}! Your waitlist request is now fulfilled.`,
+        message: payment?.transactionId
+          ? `Payment ${payment.transactionId} approved & ${tickets} ticket${tickets > 1 ? 's' : ''} confirmed!`
+          : `Confirmed ${tickets} ticket${tickets > 1 ? 's' : ''}! Your waitlist request is now fulfilled.`,
       });
     } catch (error) {
       setBookingError(extractErrorMessage(error, 'Could not complete booking'));
@@ -264,6 +266,7 @@ export default function WaitlistPage() {
         onConfirm={handleConfirmBooking}
         isSubmitting={bookingSubmitting}
         error={bookingError}
+        enablePayment
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

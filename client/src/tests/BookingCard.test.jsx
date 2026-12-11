@@ -51,7 +51,11 @@ describe('BookingCard', () => {
 
   it('renders assigned seatNumbers badges and triggers Digital Tickets modal when button is clicked', () => {
     const onOpenTickets = vi.fn();
-    const bookingWithSeats = { ...baseBooking, seatNumbers: ['A3', 'B1'] };
+    const bookingWithSeats = {
+      ...baseBooking,
+      seatNumbers: ['A3', 'B1'],
+      payment: { transactionId: 'PAY-12345678', paymentStatus: 'paid' },
+    };
     render(
       <BookingCard
         booking={bookingWithSeats}
@@ -62,6 +66,7 @@ describe('BookingCard', () => {
     );
     expect(screen.getByText('A3')).toBeInTheDocument();
     expect(screen.getByText('B1')).toBeInTheDocument();
+    expect(screen.getByText(/paid · PAY-12345678/i)).toBeInTheDocument();
 
     screen.getByRole('button', { name: /digital tickets/i }).click();
     expect(onOpenTickets).toHaveBeenCalledWith(bookingWithSeats);

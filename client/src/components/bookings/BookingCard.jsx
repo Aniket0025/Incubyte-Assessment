@@ -38,6 +38,15 @@ export default function BookingCard({
             <span className="font-mono text-xs text-[#8C837A] tabular-nums">
               Booked {formatShortDate(booking.bookedAt)}
             </span>
+            {booking.payment?.transactionId && (
+              <StatusBadge
+                tone={booking.payment.paymentStatus === 'refunded' ? 'amber' : 'stone'}
+                mono
+              >
+                {booking.payment.paymentStatus === 'refunded' ? 'Refunded' : 'Paid'} &middot;{' '}
+                {booking.payment.transactionId}
+              </StatusBadge>
+            )}
           </div>
 
           <h3 className="font-display text-xl font-semibold text-[#181615]">

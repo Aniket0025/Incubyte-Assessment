@@ -69,17 +69,19 @@ export default function SavedEventsPage() {
     }
   };
 
-  const handleConfirmBooking = async (eventId, tickets, seatNumbers) => {
+  const handleConfirmBooking = async (eventId, tickets, seatNumbers, paymentId, payment) => {
     setBookingError('');
     setBookingSubmitting(true);
     try {
-      await bookingApi.bookTickets(eventId, tickets, seatNumbers);
+      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId);
       decrementSavedEventSeats(eventId, tickets);
       await refreshWaitlistAndNotifications();
       setSelectedEvent(null);
       setToast({
         type: 'success',
-        message: `Confirmed ${tickets} ticket${tickets > 1 ? 's' : ''}! View details in My Bookings.`,
+        message: payment?.transactionId
+          ? `Payment ${payment.transactionId} approved & ${tickets} ticket${tickets > 1 ? 's' : ''} confirmed!`
+          : `Confirmed ${tickets} ticket${tickets > 1 ? 's' : ''}! View details in My Bookings.`,
       });
     } catch (error) {
       setBookingError(extractErrorMessage(error, 'Could not complete booking'));
@@ -207,6 +209,7 @@ export default function SavedEventsPage() {
         onConfirm={handleConfirmBooking}
         isSubmitting={bookingSubmitting}
         error={bookingError}
+        enablePayment
       />
 
       <JoinWaitlistModal

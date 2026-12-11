@@ -1,16 +1,22 @@
 import { useCallback, useEffect, useState } from 'react';
+import { Receipt, Ticket } from 'lucide-react';
 import { bookingApi } from '../api/bookingApi';
+import { paymentApi } from '../api/paymentApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useWaitlist } from '../hooks/useWaitlist';
 import BookingList from '../components/bookings/BookingList';
 import DigitalTicketsModal from '../components/bookings/DigitalTicketsModal';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
+import StatusBadge from '../components/common/StatusBadge';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
+import { formatCurrency, formatShortDate } from '../utils/formatters';
 
 export default function MyBookingsPage() {
   const { refreshWaitlistAndNotifications } = useWaitlist();
+  const [activeTab, setActiveTab] = useState('bookings'); // 'bookings' | 'payments'
   const [bookings, setBookings] = useState([]);
+  const [payments, setPayments] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
@@ -21,8 +27,12 @@ export default function MyBookingsPage() {
   const loadBookings = useCallback(async () => {
     setLoading(true);
     try {
-      const data = await bookingApi.getMyBookings();
-      setBookings(data);
+      const [bookingData, paymentData] = await Promise.all([
+        bookingApi.getMyBookings(),
+        paymentApi.getMyPayments(),
+      ]);
+      setBookings(bookingData);
+      setPayments(paymentData);
     } catch (error) {
       setToast({ type: 'error', message: extractErrorMessage(error, 'Failed to load bookings') });
     } finally {
@@ -40,11 +50,15 @@ export default function MyBookingsPage() {
     try {
       const updated = await bookingApi.cancelBooking(confirmTarget._id);
       setBookings((prev) => prev.map((b) => (b._id === updated._id ? updated : b)));
+      const refreshedPayments = await paymentApi.getMyPayments();
+      setPayments(refreshedPayments);
       await refreshWaitlistAndNotifications();
       setConfirmTarget(null);
       setToast({
         type: 'success',
-        message: 'Booking cancelled and seats returned to box office inventory.',
+        message: updated.payment?.paymentStatus === 'refunded'
+          ? 'Booking cancelled, seats restored, and payment automatically refunded.'
+          : 'Booking cancelled and seats returned to box office inventory.',
       });
     } catch (error) {
       setToast({ type: 'error', message: extractErrorMessage(error, 'Failed to cancel booking') });
@@ -59,29 +73,109 @@ export default function MyBookingsPage() {
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#C84B31]">
           Patron Ledger
         </p>
-        <div className="mt-2 flex flex-col justify-between gap-2 sm:flex-row sm:items-end">
+        <div className="mt-2 flex flex-col justify-between gap-4 sm:flex-row sm:items-end">
           <div>
             <h1 className="font-display text-3xl font-semibold tracking-tight text-[#181615]">
-              My Bookings
+              My Bookings &amp; Receipts
             </h1>
             <p className="mt-1 text-sm text-[#5C554E]">
-              Confirmed reservations may be cancelled any time before the event begins.
+              Access QR digital passes, cancel upcoming reservations, and review payment receipts.
             </p>
           </div>
-          <p className="font-mono text-xs text-[#5C554E] tabular-nums">
-            {bookings.length} {bookings.length === 1 ? 'record' : 'records'}
-          </p>
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => setActiveTab('bookings')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                activeTab === 'bookings'
+                  ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+                  : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+              }`}
+            >
+              <Ticket className="h-3.5 w-3.5" />
+              Bookings ({bookings.length})
+            </button>
+            <button
+              type="button"
+              onClick={() => setActiveTab('payments')}
+              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+                activeTab === 'payments'
+                  ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+                  : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+              }`}
+            >
+              <Receipt className="h-3.5 w-3.5" />
+              Payment Ledger ({payments.length})
+            </button>
+          </div>
         </div>
       </section>
 
-      <BookingList
-        bookings={bookings}
-        loading={loading}
-        onRequestCancel={setConfirmTarget}
-        onOpenReviews={setReviewTarget}
-        onOpenTickets={setTicketsTarget}
-        cancellingId={cancellingId}
-      />
+      {activeTab === 'bookings' ? (
+        <BookingList
+          bookings={bookings}
+          loading={loading}
+          onRequestCancel={setConfirmTarget}
+          onOpenReviews={setReviewTarget}
+          onOpenTickets={setTicketsTarget}
+          cancellingId={cancellingId}
+        />
+      ) : payments.length === 0 ? (
+        <div className="rounded-xl border border-dashed border-[#D8CEBE] bg-white px-6 py-12 text-center">
+          <Receipt className="mx-auto h-7 w-7 text-[#8C837A]" />
+          <p className="mt-2 text-sm font-medium text-[#181615]">
+            No payment transactions recorded yet
+          </p>
+          <p className="mt-1 text-xs text-[#5C554E]">
+            Completed, declined, and refunded checkout transactions appear here.
+          </p>
+        </div>
+      ) : (
+        <div className="divide-y divide-[#E5DDD0] overflow-hidden rounded-xl border border-[#E5DDD0] bg-white">
+          {payments.map((pay) => (
+            <div
+              key={pay._id}
+              className="flex flex-col justify-between gap-3 p-4 sm:flex-row sm:items-center"
+            >
+              <div>
+                <div className="flex flex-wrap items-center gap-2">
+                  <StatusBadge
+                    tone={
+                      pay.status === 'succeeded'
+                        ? 'pine'
+                        : pay.status === 'refunded'
+                          ? 'amber'
+                          : 'crimson'
+                    }
+                  >
+                    {pay.status === 'succeeded'
+                      ? 'Paid'
+                      : pay.status === 'refunded'
+                        ? 'Refunded'
+                        : 'Declined'}
+                  </StatusBadge>
+                  <span className="font-mono text-xs font-semibold text-[#181615]">
+                    {pay.transactionId}
+                  </span>
+                  <span className="font-mono text-xs text-[#8C837A]">
+                    {formatShortDate(pay.createdAt)}
+                  </span>
+                </div>
+                <p className="mt-1 text-sm font-semibold text-[#181615]">
+                  {pay.event?.name || 'Event'} ({pay.event?.eventCode || 'N/A'})
+                </p>
+                <p className="font-mono text-xs text-[#5C554E]">
+                  {pay.maskedDetails}
+                  {pay.failureReason ? ` · ${pay.failureReason}` : ''}
+                </p>
+              </div>
+              <span className="font-mono text-lg font-semibold text-[#181615] tabular-nums">
+                {formatCurrency(pay.amount)}
+              </span>
+            </div>
+          ))}
+        </div>
+      )}
 
       <Modal
         isOpen={Boolean(confirmTarget)}
@@ -94,7 +188,10 @@ export default function MyBookingsPage() {
           <strong className="text-[#181615]">
             {confirmTarget?.tickets} {confirmTarget?.tickets === 1 ? 'ticket' : 'tickets'}
           </strong>
-          ? Your seats will be released back to the public box office.
+          ? Your seats will be released back to the public box office
+          {confirmTarget?.payment?.transactionId
+            ? ' and your simulated payment will be automatically refunded.'
+            : '.'}
         </p>
         <div className="mt-6 flex justify-end gap-3">
           <button
