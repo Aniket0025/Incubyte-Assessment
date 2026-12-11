@@ -7,7 +7,9 @@ const startServer = async () => {
   try {
     await connectDatabase();
     if (env.nodeEnv !== 'test') {
-      await bootstrapDemoData();
+      await bootstrapDemoData().catch((err) => {
+        console.warn('Demo bootstrap skipped:', err.message);
+      });
     }
     app.listen(env.port, () => {
       console.log(`Server listening on port ${env.port} (${env.nodeEnv})`);
