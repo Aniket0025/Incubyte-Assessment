@@ -213,6 +213,10 @@ export default function SavedEventsPage() {
         isSubmitting={bookingSubmitting}
         error={bookingError}
         enablePayment
+        onShare={(evt) => {
+          setSelectedEvent(null);
+          setShareTarget(evt);
+        }}
       />
 
       <JoinWaitlistModal

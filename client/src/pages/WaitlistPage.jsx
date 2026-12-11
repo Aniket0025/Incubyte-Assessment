@@ -1,11 +1,12 @@
 import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { Bell, Calendar, CheckCheck, Clock, MapPin, Ticket, Trash2 } from 'lucide-react';
+import { Bell, Calendar, CheckCheck, Clock, MapPin, Share2, Ticket, Trash2 } from 'lucide-react';
 import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useWaitlist } from '../hooks/useWaitlist';
 import StatusBadge from '../components/common/StatusBadge';
 import BookTicketModal from '../components/events/BookTicketModal';
+import ShareEventModal from '../components/events/ShareEventModal';
 import Toast from '../components/common/Toast';
 import { formatCurrency, formatEventDate, formatShortDate } from '../utils/formatters';
 
@@ -22,6 +23,7 @@ export default function WaitlistPage() {
   } = useWaitlist();
 
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [toast, setToast] = useState(null);
@@ -166,6 +168,18 @@ export default function WaitlistPage() {
                         Book ({event.seatsAvailable} left)
                       </button>
                     )}
+                    {event && (
+                      <button
+                        type="button"
+                        onClick={() => setShareTarget(event)}
+                        aria-label={`Share ${event.name}`}
+                        title="Share event"
+                        className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8CEBE] bg-white px-3 py-2 text-xs font-semibold text-[#181615] hover:border-[#C84B31] hover:text-[#C84B31]"
+                      >
+                        <Share2 className="h-3.5 w-3.5" />
+                        Share
+                      </button>
+                    )}
                     <button
                       type="button"
                       onClick={() => handleLeave(entry)}
@@ -267,6 +281,17 @@ export default function WaitlistPage() {
         isSubmitting={bookingSubmitting}
         error={bookingError}
         enablePayment
+        onShare={(evt) => {
+          setSelectedEvent(null);
+          setShareTarget(evt);
+        }}
+      />
+
+      <ShareEventModal
+        key={shareTarget?._id || 'share-closed'}
+        event={shareTarget}
+        isOpen={Boolean(shareTarget)}
+        onClose={() => setShareTarget(null)}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

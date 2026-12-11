@@ -16,6 +16,10 @@ export default function EventActionModals({ actions }) {
         isSubmitting={actions.bookingSubmitting}
         error={actions.bookingError}
         enablePayment
+        onShare={(evt) => {
+          actions.setSelectedEvent(null);
+          actions.setShareTarget(evt);
+        }}
       />
 
       <JoinWaitlistModal

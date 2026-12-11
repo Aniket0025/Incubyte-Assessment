@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { Minus, Plus, AlertCircle, Grid3X3, Hash, ArrowRight } from 'lucide-react';
+import { Minus, Plus, AlertCircle, Grid3X3, Hash, ArrowRight, Share2 } from 'lucide-react';
 import Modal from '../common/Modal';
 import SeatMapSelector from './SeatMapSelector';
 import PaymentCheckoutStep from './PaymentCheckoutStep';
@@ -16,6 +16,7 @@ export default function BookTicketModal({
   isSubmitting,
   error,
   enablePayment = false,
+  onShare = null,
 }) {
   const [tickets, setTickets] = useState(1);
   const [mode, setMode] = useState('quantity'); // 'quantity' | 'map'
@@ -204,10 +205,25 @@ export default function BookTicketModal({
           )}
 
           <div className="rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-3.5">
-            <h3 className="font-display text-lg font-semibold text-[#181615]">{event.name}</h3>
-            <p className="font-mono mt-1 text-xs text-[#5C554E] tabular-nums">
-              {formatEventDate(event.dateTime)}
-            </p>
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <h3 className="font-display text-lg font-semibold text-[#181615]">{event.name}</h3>
+                <p className="font-mono mt-1 text-xs text-[#5C554E] tabular-nums">
+                  {formatEventDate(event.dateTime)}
+                </p>
+              </div>
+              {onShare && (
+                <button
+                  type="button"
+                  onClick={() => onShare(event)}
+                  aria-label={`Share ${event.name}`}
+                  title="Share event"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border border-[#E5DDD0] bg-white text-[#5C554E] transition-colors hover:border-[#C84B31] hover:text-[#C84B31]"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                </button>
+              )}
+            </div>
             <div className="mt-2.5 flex items-center justify-between border-t border-dashed border-[#D8CEBE] pt-2.5 text-xs">
               <span className="text-[#5C554E]">Available seats</span>
               <span className="font-mono font-semibold text-[#1E4D3B] tabular-nums">

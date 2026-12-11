@@ -212,6 +212,18 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose, onShare 
                             <Download className="h-3 w-3" />
                             Save QR
                           </a>
+
+                          {onShare && (
+                            <button
+                              type="button"
+                              onClick={onShare}
+                              aria-label={`Share ${event?.name || 'event'} pass`}
+                              className="inline-flex items-center gap-1 rounded border border-[#D8CEBE] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#181615] hover:border-[#C84B31] hover:text-[#C84B31]"
+                            >
+                              <Share2 className="h-3 w-3" />
+                              Share
+                            </button>
+                          )}
                         </div>
                       </div>
 
