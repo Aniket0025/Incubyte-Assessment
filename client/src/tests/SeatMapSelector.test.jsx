@@ -11,17 +11,23 @@ describe('SeatMapSelector', () => {
 
   it('renders available/booked seats, disables booked seats, and toggles available seats', () => {
     const onToggleSeat = vi.fn();
+    const onRefresh = vi.fn();
 
     render(
       <SeatMapSelector
         seats={sampleSeats}
         selectedSeats={['A3']}
         onToggleSeat={onToggleSeat}
+        onRefresh={onRefresh}
       />
     );
 
+    expect(screen.getByText('2 available · 1 booked')).toBeInTheDocument();
+
     const bookedSeat = screen.getByRole('button', { name: /seat a2 \(booked\)/i });
     expect(bookedSeat).toBeDisabled();
+    fireEvent.click(bookedSeat);
+    expect(onToggleSeat).not.toHaveBeenCalled();
 
     const selectedSeat = screen.getByRole('button', { name: /seat a3 \(selected\)/i });
     expect(selectedSeat).toHaveAttribute('aria-pressed', 'true');
@@ -29,5 +35,8 @@ describe('SeatMapSelector', () => {
     const availableSeat = screen.getByRole('button', { name: /seat a1 \(available\)/i });
     fireEvent.click(availableSeat);
     expect(onToggleSeat).toHaveBeenCalledWith('A1');
+
+    fireEvent.click(screen.getByRole('button', { name: /refresh seat map/i }));
+    expect(onRefresh).toHaveBeenCalledTimes(1);
   });
 });

@@ -141,18 +141,18 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 
 ### Backend Suite (`cd server && npm run test:coverage`)
 - **Test Suites**: **21 passed, 21 total**
-- **Tests**: **122 passed, 122 total**
+- **Tests**: **126 passed, 126 total**
   - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`, `seatSelection.service.test.js`, `ticket.service.test.js`, `analytics.service.test.js`, `payment.service.test.js`
   - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`, `seatSelection.routes.test.js`, `ticket.routes.test.js`, `analytics.routes.test.js`, `payment.routes.test.js`
 - **Coverage Summary**:
-  - Statements: **90.77%**
-  - Branches: **73.03%**
-  - Functions: **96.36%**
-  - Lines: **91.65%** (`models`: **100%**, `routes`: **100%**, `utils`: **100%**, `controllers`: **98.77%**)
+  - Statements: **90.92%**
+  - Branches: **72.76%**
+  - Functions: **96.47%**
+  - Lines: **91.76%** (`models`: **100%**, `routes`: **100%**, `controllers`: **98.78%**, `utils`: **96.55%**)
 
 ### Frontend Suite (`cd client && npm test`)
 - **Test Files**: **11 passed, 11 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`, `DigitalTicketsModal.test.jsx`, `TicketVerifierPanel.test.jsx`, `AdminAnalyticsSection.test.jsx`, `PaymentCheckoutStep.test.jsx`)
-- **Tests**: **23 passed, 23 total**
+- **Tests**: **24 passed, 24 total**
 - **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
 
 ---

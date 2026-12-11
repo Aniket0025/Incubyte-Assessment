@@ -1,6 +1,13 @@
 import { useMemo } from 'react';
+import { RefreshCw } from 'lucide-react';
 
-export default function SeatMapSelector({ seats = [], selectedSeats = [], onToggleSeat }) {
+export default function SeatMapSelector({
+  seats = [],
+  selectedSeats = [],
+  onToggleSeat,
+  onRefresh = null,
+  isRefreshing = false,
+}) {
   const rows = useMemo(() => {
     const grouped = new Map();
     for (const seat of seats) {
@@ -13,6 +20,12 @@ export default function SeatMapSelector({ seats = [], selectedSeats = [], onTogg
   }, [seats]);
 
   const selectedSet = useMemo(() => new Set(selectedSeats), [selectedSeats]);
+  const bookedSet = useMemo(
+    () => new Set(seats.filter((s) => s.status === 'booked').map((s) => s.seatNumber)),
+    [seats]
+  );
+  const availableCount = seats.length - bookedSet.size;
+  const bookedCount = bookedSet.size;
 
   if (seats.length === 0) {
     return (
@@ -32,20 +45,39 @@ export default function SeatMapSelector({ seats = [], selectedSeats = [], onTogg
         </span>
       </div>
 
-      {/* Legend */}
-      <div className="flex flex-wrap items-center justify-center gap-4 text-[11px] text-[#5C554E]">
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded border border-[#D8CEBE] bg-white" />
-          Available
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded bg-[#C84B31]" />
-          Selected
-        </span>
-        <span className="inline-flex items-center gap-1.5">
-          <span className="h-3.5 w-3.5 rounded bg-[#E5DDD0]" />
-          Booked
-        </span>
+      {/* Legend & Live Counts */}
+      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-[#5C554E]">
+        <div className="flex flex-wrap items-center gap-3">
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded border border-[#D8CEBE] bg-white" />
+            Available
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded bg-[#C84B31]" />
+            Selected
+          </span>
+          <span className="inline-flex items-center gap-1.5">
+            <span className="h-3.5 w-3.5 rounded bg-[#E5DDD0]" />
+            Booked
+          </span>
+        </div>
+        <div className="flex items-center gap-2">
+          <span className="font-mono text-[10px] tabular-nums text-[#5C554E]">
+            {availableCount} available · {bookedCount} booked
+          </span>
+          {typeof onRefresh === 'function' && (
+            <button
+              type="button"
+              onClick={onRefresh}
+              disabled={isRefreshing}
+              aria-label="Refresh seat map"
+              className="inline-flex items-center gap-1 rounded border border-[#D8CEBE] bg-white px-2 py-0.5 text-[10px] font-semibold text-[#181615] hover:bg-[#F2EDE4] disabled:opacity-50"
+            >
+              <RefreshCw className={`h-3 w-3 ${isRefreshing ? 'animate-spin' : ''}`} />
+              Refresh
+            </button>
+          )}
+        </div>
       </div>
 
       {/* Seat Rows */}
@@ -65,7 +97,16 @@ export default function SeatMapSelector({ seats = [], selectedSeats = [], onTogg
                     key={seat.seatNumber}
                     type="button"
                     disabled={isBooked}
-                    onClick={() => onToggleSeat(seat.seatNumber)}
+                    aria-disabled={isBooked}
+                    title={
+                      isBooked
+                        ? `Seat ${seat.seatNumber} is already booked`
+                        : `Select seat ${seat.seatNumber}`
+                    }
+                    onClick={() => {
+                      if (isBooked) return;
+                      onToggleSeat(seat.seatNumber);
+                    }}
                     aria-label={`Seat ${seat.seatNumber} (${isBooked ? 'booked' : isSelected ? 'selected' : 'available'})`}
                     aria-pressed={isSelected}
                     className={`font-mono h-7 rounded border text-[10px] font-semibold tabular-nums transition-all ${

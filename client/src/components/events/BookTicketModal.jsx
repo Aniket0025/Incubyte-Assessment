@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, AlertCircle, Grid3X3, Hash, ArrowRight } from 'lucide-react';
 import Modal from '../common/Modal';
 import SeatMapSelector from './SeatMapSelector';
@@ -24,28 +24,94 @@ export default function BookTicketModal({
   const [selectedSeats, setSelectedSeats] = useState([]);
   const [paymentProcessing, setPaymentProcessing] = useState(false);
   const [paymentError, setPaymentError] = useState('');
+  const [seatNotice, setSeatNotice] = useState('');
+  const [isRefreshingSeats, setIsRefreshingSeats] = useState(false);
+
+  const eventId = event?._id;
+  const mountedRef = useRef(true);
+  const selectedSeatsRef = useRef([]);
 
   useEffect(() => {
-    if (!isOpen || !event?._id) return undefined;
-    let active = true;
+    mountedRef.current = true;
+    return () => {
+      mountedRef.current = false;
+    };
+  }, []);
 
-    const loadSeatMap = async () => {
+  useEffect(() => {
+    selectedSeatsRef.current = selectedSeats;
+  }, [selectedSeats]);
+
+  const applySeatMapData = useCallback((data, { switchToMap = false } = {}) => {
+    if (!mountedRef.current || !Array.isArray(data?.seats) || data.seats.length === 0) {
+      return;
+    }
+    setSeatMap(data);
+    if (switchToMap) {
+      setMode('map');
+    }
+
+    const latestBooked = new Set(
+      data.seats.filter((s) => s.status === 'booked').map((s) => s.seatNumber)
+    );
+    const conflicts = selectedSeatsRef.current.filter((s) => latestBooked.has(s));
+    if (conflicts.length > 0) {
+      setSeatNotice(`Seat(s) ${conflicts.join(', ')} were already booked and deselected.`);
+      setSelectedSeats((prev) => prev.filter((s) => !latestBooked.has(s)));
+    }
+  }, []);
+
+  const syncSeatMap = useCallback(
+    async ({ switchToMap = false } = {}) => {
+      if (!eventId) return;
       try {
-        const data = await eventApi.getSeatMap(event._id);
-        if (active && Array.isArray(data?.seats) && data.seats.length > 0) {
-          setSeatMap(data);
-          setMode('map');
-        }
+        const data = await eventApi.getSeatMap(eventId);
+        applySeatMapData(data, { switchToMap });
       } catch {
         // Fallback smoothly to quantity mode if seat map is unavailable
       }
-    };
+    },
+    [eventId, applySeatMapData]
+  );
 
-    loadSeatMap();
+  useEffect(() => {
+    if (!isOpen || !eventId) return undefined;
+    let cancelled = false;
+
+    eventApi
+      .getSeatMap(eventId)
+      .then((data) => {
+        if (!cancelled) {
+          applySeatMapData(data, { switchToMap: true });
+        }
+      })
+      .catch(() => {
+        // Fallback smoothly to quantity mode if seat map is unavailable
+      });
+
+    if (step !== 'select') {
+      return () => {
+        cancelled = true;
+      };
+    }
+
+    const intervalId = setInterval(() => {
+      syncSeatMap();
+    }, 5000);
+
     return () => {
-      active = false;
+      cancelled = true;
+      clearInterval(intervalId);
     };
-  }, [isOpen, event?._id]);
+  }, [isOpen, eventId, step, applySeatMapData, syncSeatMap]);
+
+  const bookedSeatSet = useMemo(
+    () =>
+      new Set(
+        (seatMap?.seats || []).filter((s) => s.status === 'booked').map((s) => s.seatNumber)
+      ),
+    [seatMap]
+  );
 
   if (!event) return null;
 
@@ -53,7 +119,20 @@ export default function BookTicketModal({
   const activeCount = mode === 'map' ? selectedSeats.length : tickets;
   const totalPrice = event.ticketPrice * activeCount;
 
+  const handleRefreshSeats = async () => {
+    setIsRefreshingSeats(true);
+    await syncSeatMap();
+    if (mountedRef.current) {
+      setIsRefreshingSeats(false);
+    }
+  };
+
   const handleToggleSeat = (seatNumber) => {
+    if (bookedSeatSet.has(seatNumber)) {
+      setSeatNotice(`Seat ${seatNumber} is already booked and cannot be selected.`);
+      return;
+    }
+    setSeatNotice('');
     setSelectedSeats((prev) =>
       prev.includes(seatNumber) ? prev.filter((s) => s !== seatNumber) : [...prev, seatNumber]
     );
@@ -85,6 +164,7 @@ export default function BookTicketModal({
       await onConfirm(event._id, activeCount, seatArg, payment._id, payment);
     } catch (err) {
       setPaymentError(extractErrorMessage(err, 'Payment could not be completed'));
+      await syncSeatMap();
     } finally {
       setPaymentProcessing(false);
     }
@@ -105,6 +185,7 @@ export default function BookTicketModal({
           onBack={() => {
             setPaymentError('');
             setStep('select');
+            syncSeatMap();
           }}
           onPay={handleSimulatePaymentAndBook}
           isProcessing={paymentProcessing || isSubmitting}
@@ -112,13 +193,13 @@ export default function BookTicketModal({
         />
       ) : (
         <form onSubmit={handleStepOneSubmit} className="space-y-4">
-          {error && (
+          {(error || seatNotice) && (
             <div
               role="alert"
               className="flex items-start gap-2 rounded-lg border border-[#9E2A2B]/30 bg-[#FFF8F8] px-3 py-2.5 text-sm text-[#9E2A2B]"
             >
               <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
-              <span>{error}</span>
+              <span>{error || seatNotice}</span>
             </div>
           )}
 
@@ -169,6 +250,8 @@ export default function BookTicketModal({
               seats={seatMap.seats}
               selectedSeats={selectedSeats}
               onToggleSeat={handleToggleSeat}
+              onRefresh={handleRefreshSeats}
+              isRefreshing={isRefreshingSeats}
             />
           ) : (
             <div>
