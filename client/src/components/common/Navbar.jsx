@@ -1,12 +1,16 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Ticket, LogOut, ShieldCheck, Calendar, Menu, X } from 'lucide-react';
+import { Ticket, LogOut, ShieldCheck, Calendar, Heart, Menu, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { usePreferences } from '../../hooks/usePreferences';
 
 export default function Navbar() {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
+  const { wishlist, favorites } = usePreferences();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const savedCount = new Set([...wishlist.map((e) => e._id), ...favorites.map((e) => e._id)]).size;
 
   const handleLogout = () => {
     logout();
@@ -22,7 +26,7 @@ export default function Navbar() {
   return (
     <header className="sticky top-0 z-40 border-b border-[#E5DDD0] bg-[#FAF7F2]/95 backdrop-blur-sm">
       <div className="mx-auto flex h-16 max-w-6xl items-center justify-between px-4 sm:px-6">
-        <Link to="/" className="flex items-center gap-2.5 group">
+        <Link to="/" className="group flex items-center gap-2.5">
           <span className="flex h-9 w-9 items-center justify-center rounded-md bg-[#181615] text-[#FAF7F2] transition-colors group-hover:bg-[#C84B31]">
             <Ticket className="h-4.5 w-4.5" />
           </span>
@@ -42,6 +46,15 @@ export default function Navbar() {
               <NavLink to="/" end className={navLinkClass}>
                 <Calendar className="h-4 w-4" />
                 Upcoming Events
+              </NavLink>
+              <NavLink to="/saved" className={navLinkClass}>
+                <Heart className="h-4 w-4" />
+                Saved
+                {savedCount > 0 && (
+                  <span className="font-mono rounded-full bg-[#F2EDE4] px-1.5 py-0.5 text-[10px] font-semibold text-[#181615] tabular-nums">
+                    {savedCount}
+                  </span>
+                )}
               </NavLink>
               <NavLink to="/bookings" className={navLinkClass}>
                 <Ticket className="h-4 w-4" />
@@ -104,6 +117,9 @@ export default function Navbar() {
           <div className="flex flex-col gap-3">
             <NavLink to="/" end className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Upcoming Events
+            </NavLink>
+            <NavLink to="/saved" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              Saved ({savedCount})
             </NavLink>
             <NavLink to="/bookings" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               My Bookings

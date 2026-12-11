@@ -1,7 +1,9 @@
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Bookmark, Heart } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import { usePreferences } from '../hooks/usePreferences';
 import EventSearchFilter from '../components/events/EventSearchFilter';
 import EventList from '../components/events/EventList';
 import BookTicketModal from '../components/events/BookTicketModal';
@@ -22,11 +24,20 @@ export default function HomePage() {
   const [loading, setLoading] = useState(true);
   const [searching, setSearching] = useState(false);
   const [filters, setFilters] = useState(INITIAL_FILTERS);
+  const [savedView, setSavedView] = useState('all'); // 'all' | 'wishlist' | 'favorites'
 
   const [selectedEvent, setSelectedEvent] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [toast, setToast] = useState(null);
+
+  const {
+    favoriteIds,
+    wishlistIds,
+    toggleFavorite,
+    toggleWishlist,
+    decrementSavedEventSeats,
+  } = usePreferences();
 
   const fetchUpcoming = useCallback(async () => {
     setLoading(true);
@@ -59,7 +70,36 @@ export default function HomePage() {
 
   const handleReset = () => {
     setFilters(INITIAL_FILTERS);
+    setSavedView('all');
     fetchUpcoming();
+  };
+
+  const handleToggleFavorite = async (event) => {
+    try {
+      const added = await toggleFavorite(event);
+      setToast({
+        type: 'success',
+        message: added
+          ? `Added "${event.name}" to Favorites.`
+          : `Removed "${event.name}" from Favorites.`,
+      });
+    } catch (error) {
+      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not update favorites') });
+    }
+  };
+
+  const handleToggleWishlist = async (event) => {
+    try {
+      const added = await toggleWishlist(event);
+      setToast({
+        type: 'success',
+        message: added
+          ? `Saved "${event.name}" to your Wishlist.`
+          : `Removed "${event.name}" from your Wishlist.`,
+      });
+    } catch (error) {
+      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not update wishlist') });
+    }
   };
 
   const handleConfirmBooking = async (eventId, tickets) => {
@@ -74,6 +114,7 @@ export default function HomePage() {
             : evt
         )
       );
+      decrementSavedEventSeats(eventId, tickets);
       setSelectedEvent(null);
       setToast({
         type: 'success',
@@ -85,6 +126,16 @@ export default function HomePage() {
       setBookingSubmitting(false);
     }
   };
+
+  const displayedEvents = useMemo(() => {
+    if (savedView === 'wishlist') {
+      return events.filter((evt) => wishlistIds.has(evt._id));
+    }
+    if (savedView === 'favorites') {
+      return events.filter((evt) => favoriteIds.has(evt._id));
+    }
+    return events;
+  }, [events, savedView, wishlistIds, favoriteIds]);
 
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
@@ -98,11 +149,11 @@ export default function HomePage() {
               Upcoming Events
             </h1>
             <p className="mt-1.5 text-sm text-[#5C554E]">
-              Select a performance or gathering below to lock in seats at current box office rates.
+              Select a performance or gathering below, save to your wishlist, or mark your favorites.
             </p>
           </div>
           <p className="font-mono text-xs text-[#5C554E] tabular-nums">
-            {events.length} {events.length === 1 ? 'listing' : 'listings'} available
+            {displayedEvents.length} {displayedEvents.length === 1 ? 'listing' : 'listings'} available
           </p>
         </div>
       </section>
@@ -115,9 +166,51 @@ export default function HomePage() {
         isSearching={searching}
       />
 
+      <div className="flex flex-wrap items-center gap-2">
+        <button
+          type="button"
+          onClick={() => setSavedView('all')}
+          className={`rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            savedView === 'all'
+              ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+          }`}
+        >
+          All Upcoming ({events.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSavedView('wishlist')}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            savedView === 'wishlist'
+              ? 'border-[#1E4D3B] bg-[#1E4D3B] text-white'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#1E4D3B]'
+          }`}
+        >
+          <Bookmark className="h-3.5 w-3.5" />
+          Wishlisted ({events.filter((e) => wishlistIds.has(e._id)).length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setSavedView('favorites')}
+          className={`inline-flex items-center gap-1.5 rounded-full border px-3.5 py-1.5 text-xs font-semibold transition-colors ${
+            savedView === 'favorites'
+              ? 'border-[#C84B31] bg-[#C84B31] text-white'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#C84B31]'
+          }`}
+        >
+          <Heart className="h-3.5 w-3.5" />
+          Favorites ({events.filter((e) => favoriteIds.has(e._id)).length})
+        </button>
+      </div>
+
       <EventList
-        events={events}
+        events={displayedEvents}
         loading={loading}
+        favoriteIds={favoriteIds}
+        wishlistIds={wishlistIds}
+        onToggleFavorite={handleToggleFavorite}
+        onToggleWishlist={handleToggleWishlist}
         onBook={(event) => {
           setBookingError('');
           setSelectedEvent(event);

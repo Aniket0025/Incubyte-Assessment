@@ -44,4 +44,32 @@ describe('EventCard', () => {
     const closedBtn = screen.getByRole('button', { name: /closed/i });
     expect(closedBtn).toBeDisabled();
   });
+
+  it('renders wishlist and favorite toggle buttons with accurate pressed states', () => {
+    const onToggleWishlist = vi.fn();
+    const onToggleFavorite = vi.fn();
+
+    render(
+      <EventCard
+        event={baseEvent}
+        onBook={vi.fn()}
+        isWishlisted
+        isFavorited={false}
+        onToggleWishlist={onToggleWishlist}
+        onToggleFavorite={onToggleFavorite}
+      />
+    );
+
+    const wishlistBtn = screen.getByRole('button', { name: /remove from wishlist/i });
+    const favoriteBtn = screen.getByRole('button', { name: /add to favorites/i });
+
+    expect(wishlistBtn).toHaveAttribute('aria-pressed', 'true');
+    expect(favoriteBtn).toHaveAttribute('aria-pressed', 'false');
+
+    fireEvent.click(wishlistBtn);
+    fireEvent.click(favoriteBtn);
+
+    expect(onToggleWishlist).toHaveBeenCalledWith(baseEvent);
+    expect(onToggleFavorite).toHaveBeenCalledWith(baseEvent);
+  });
 });

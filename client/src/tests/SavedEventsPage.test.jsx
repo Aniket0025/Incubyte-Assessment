@@ -1,0 +1,80 @@
+import { render, screen, fireEvent } from '@testing-library/react';
+import { MemoryRouter } from 'react-router-dom';
+import { describe, it, expect, vi } from 'vitest';
+import { PreferencesContext } from '../context/preferenceContext';
+import SavedEventsPage from '../pages/SavedEventsPage';
+
+describe('SavedEventsPage', () => {
+  const futureDate = new Date(Date.now() + 5 * 24 * 60 * 60 * 1000).toISOString();
+
+  const wishlistedEvent = {
+    _id: 'evt-w1',
+    eventCode: 'CON-101',
+    name: 'Candlelight Quartet',
+    venue: 'Chamber Hall',
+    category: 'concert',
+    dateTime: futureDate,
+    ticketPrice: 70,
+    seatsAvailable: 25,
+  };
+
+  const favoritedEvent = {
+    _id: 'evt-f1',
+    eventCode: 'THE-202',
+    name: 'Classic Repertory Play',
+    venue: 'Playhouse',
+    category: 'theatre',
+    dateTime: futureDate,
+    ticketPrice: 55,
+    seatsAvailable: 12,
+  };
+
+  const renderWithContext = (overrideValue = {}) => {
+    const defaultValue = {
+      wishlist: [wishlistedEvent],
+      favorites: [favoritedEvent],
+      wishlistIds: new Set(['evt-w1']),
+      favoriteIds: new Set(['evt-f1']),
+      loading: false,
+      toggleWishlist: vi.fn().mockResolvedValue(false),
+      toggleFavorite: vi.fn().mockResolvedValue(false),
+      decrementSavedEventSeats: vi.fn(),
+      ...overrideValue,
+    };
+
+    return render(
+      <MemoryRouter>
+        <PreferencesContext.Provider value={defaultValue}>
+          <SavedEventsPage />
+        </PreferencesContext.Provider>
+      </MemoryRouter>
+    );
+  };
+
+  it('switches between Wishlist and Favorites tabs and displays respective events', () => {
+    renderWithContext();
+
+    expect(screen.getByText('Candlelight Quartet')).toBeInTheDocument();
+    expect(screen.queryByText('Classic Repertory Play')).not.toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole('button', { name: /favorites \(1\)/i }));
+
+    expect(screen.getByText('Classic Repertory Play')).toBeInTheDocument();
+    expect(screen.queryByText('Candlelight Quartet')).not.toBeInTheDocument();
+  });
+
+  it('renders empty state with link to upcoming events when list is empty', () => {
+    renderWithContext({
+      wishlist: [],
+      favorites: [],
+      wishlistIds: new Set(),
+      favoriteIds: new Set(),
+    });
+
+    expect(screen.getByText(/your wishlist is empty/i)).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /explore upcoming events/i })).toHaveAttribute(
+      'href',
+      '/'
+    );
+  });
+});

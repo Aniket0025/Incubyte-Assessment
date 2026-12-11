@@ -1,8 +1,15 @@
-import { Calendar, MapPin, Ticket } from 'lucide-react';
+import { Bookmark, Calendar, Heart, MapPin, Ticket } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
-export default function EventCard({ event, onBook }) {
+export default function EventCard({
+  event,
+  onBook,
+  isFavorited = false,
+  isWishlisted = false,
+  onToggleFavorite,
+  onToggleWishlist,
+}) {
   const started = isEventStarted(event.dateTime);
   const soldOut = isSoldOut(event.seatsAvailable);
   const disabled = started || soldOut;
@@ -28,12 +35,51 @@ export default function EventCard({ event, onBook }) {
     <article className="group relative flex flex-col justify-between rounded-xl border border-[#E5DDD0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFC3B0] hover:shadow-md">
       <div className="p-5">
         <div className="flex items-center justify-between gap-2">
-          <span className="rounded-md bg-[#F2EDE4] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C554E]">
-            {event.category}
-          </span>
-          <span className="font-mono text-xs font-medium text-[#5C554E] tabular-nums">
-            {event.eventCode}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="rounded-md bg-[#F2EDE4] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C554E]">
+              {event.category}
+            </span>
+            <span className="font-mono text-xs font-medium text-[#5C554E] tabular-nums">
+              {event.eventCode}
+            </span>
+          </div>
+
+          {(onToggleFavorite || onToggleWishlist) && (
+            <div className="flex items-center gap-1.5">
+              {onToggleWishlist && (
+                <button
+                  type="button"
+                  onClick={() => onToggleWishlist(event)}
+                  aria-label={isWishlisted ? 'Remove from wishlist' : 'Add to wishlist'}
+                  aria-pressed={isWishlisted}
+                  title={isWishlisted ? 'Remove from wishlist' : 'Save to wishlist'}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                    isWishlisted
+                      ? 'border-[#1E4D3B]/30 bg-[#1E4D3B]/10 text-[#1E4D3B]'
+                      : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#5C554E] hover:border-[#1E4D3B]/40 hover:text-[#1E4D3B]'
+                  }`}
+                >
+                  <Bookmark className={`h-3.5 w-3.5 ${isWishlisted ? 'fill-current' : ''}`} />
+                </button>
+              )}
+              {onToggleFavorite && (
+                <button
+                  type="button"
+                  onClick={() => onToggleFavorite(event)}
+                  aria-label={isFavorited ? 'Remove from favorites' : 'Add to favorites'}
+                  aria-pressed={isFavorited}
+                  title={isFavorited ? 'Remove from favorites' : 'Mark as favorite'}
+                  className={`flex h-8 w-8 items-center justify-center rounded-full border transition-colors ${
+                    isFavorited
+                      ? 'border-[#C84B31]/30 bg-[#C84B31]/10 text-[#C84B31]'
+                      : 'border-[#E5DDD0] bg-[#FAF7F2] text-[#5C554E] hover:border-[#C84B31]/40 hover:text-[#C84B31]'
+                  }`}
+                >
+                  <Heart className={`h-3.5 w-3.5 ${isFavorited ? 'fill-current' : ''}`} />
+                </button>
+              )}
+            </div>
+          )}
         </div>
 
         <h3 className="font-display mt-3.5 text-xl leading-snug font-semibold text-[#181615]">
@@ -61,7 +107,7 @@ export default function EventCard({ event, onBook }) {
         <span className="absolute -right-2 h-4 w-4 rounded-full border-l border-[#E5DDD0] bg-[#FAF7F2]" />
       </div>
 
-      <div className="flex items-center justify-between gap-3 bg-[#FCFBF8] px-5 py-4 rounded-b-xl">
+      <div className="flex items-center justify-between gap-3 rounded-b-xl bg-[#FCFBF8] px-5 py-4">
         <div>
           <div className="flex items-baseline gap-1">
             <span className="font-mono text-xl font-semibold text-[#181615] tabular-nums">

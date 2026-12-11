@@ -1,7 +1,18 @@
 import { Ticket } from 'lucide-react';
 import EventCard from './EventCard';
 
-export default function EventList({ events, loading, onBook }) {
+export default function EventList({
+  events,
+  loading,
+  onBook,
+  favoriteIds,
+  wishlistIds,
+  onToggleFavorite,
+  onToggleWishlist,
+  emptyTitle = 'No upcoming events match your search',
+  emptyDescription = 'Try clearing your filters or adjusting your date and price range.',
+  emptyAction = null,
+}) {
   if (loading) {
     return (
       <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
@@ -24,12 +35,9 @@ export default function EventList({ events, loading, onBook }) {
     return (
       <div className="rounded-xl border border-dashed border-[#D8CEBE] bg-white px-6 py-14 text-center">
         <Ticket className="mx-auto h-8 w-8 text-[#8C837A]" />
-        <h3 className="font-display mt-3 text-xl font-semibold text-[#181615]">
-          No upcoming events match your search
-        </h3>
-        <p className="mt-1 text-sm text-[#5C554E]">
-          Try clearing your filters or adjusting your date and price range.
-        </p>
+        <h3 className="font-display mt-3 text-xl font-semibold text-[#181615]">{emptyTitle}</h3>
+        <p className="mt-1 text-sm text-[#5C554E]">{emptyDescription}</p>
+        {emptyAction && <div className="mt-5">{emptyAction}</div>}
       </div>
     );
   }
@@ -37,7 +45,15 @@ export default function EventList({ events, loading, onBook }) {
   return (
     <div className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3">
       {events.map((event) => (
-        <EventCard key={event._id} event={event} onBook={onBook} />
+        <EventCard
+          key={event._id}
+          event={event}
+          onBook={onBook}
+          isFavorited={favoriteIds ? favoriteIds.has(event._id) : false}
+          isWishlisted={wishlistIds ? wishlistIds.has(event._id) : false}
+          onToggleFavorite={onToggleFavorite}
+          onToggleWishlist={onToggleWishlist}
+        />
       ))}
     </div>
   );
