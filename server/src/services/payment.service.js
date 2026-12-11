@@ -16,11 +16,13 @@ class PaymentService {
    * @param {import('../repositories/payment.repository')} paymentRepository
    * @param {import('../repositories/event.repository')} eventRepository
    * @param {import('../repositories/booking.repository')} [bookingRepository]
+   * @param {import('./coupon.service')} [couponService]
    */
-  constructor(paymentRepository, eventRepository, bookingRepository = null) {
+  constructor(paymentRepository, eventRepository, bookingRepository = null, couponService = null) {
     this.paymentRepository = paymentRepository;
     this.eventRepository = eventRepository;
     this.bookingRepository = bookingRepository;
+    this.couponService = couponService;
   }
 
   generateTransactionId() {
@@ -103,7 +105,23 @@ class PaymentService {
       }
     }
 
-    const amount = Number((event.ticketPrice * ticketCount).toFixed(2));
+    const subtotalAmount = Number((event.ticketPrice * ticketCount).toFixed(2));
+    let discountAmount = 0;
+    let appliedCouponCode = null;
+    let amount = subtotalAmount;
+
+    if (payload.couponCode && this.couponService) {
+      const discount = await this.couponService.validateAndCalculateDiscount({
+        code: payload.couponCode,
+        userId,
+        event,
+        subtotal: subtotalAmount,
+      });
+      discountAmount = discount.discountAmount;
+      appliedCouponCode = discount.couponCode;
+      amount = discount.finalTotal;
+    }
+
     const maskedDetails = this.buildMaskedDetails(payload);
     const transactionId = this.generateTransactionId();
 
@@ -116,6 +134,9 @@ class PaymentService {
       await this.paymentRepository.create({
         user: userId,
         event: event._id,
+        subtotalAmount,
+        discountAmount,
+        couponCode: appliedCouponCode,
         amount,
         currency: 'USD',
         method,
@@ -130,6 +151,9 @@ class PaymentService {
     return this.paymentRepository.create({
       user: userId,
       event: event._id,
+      subtotalAmount,
+      discountAmount,
+      couponCode: appliedCouponCode,
       amount,
       currency: 'USD',
       method,

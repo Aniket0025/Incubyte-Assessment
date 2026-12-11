@@ -2,12 +2,15 @@ const asyncHandler = require('../utils/asyncHandler');
 const PaymentRepository = require('../repositories/payment.repository');
 const EventRepository = require('../repositories/event.repository');
 const BookingRepository = require('../repositories/booking.repository');
+const CouponRepository = require('../repositories/coupon.repository');
+const CouponService = require('../services/coupon.service');
 const PaymentService = require('../services/payment.service');
 
 const paymentService = new PaymentService(
   new PaymentRepository(),
   new EventRepository(),
-  new BookingRepository()
+  new BookingRepository(),
+  new CouponService(new CouponRepository())
 );
 
 const simulatePayment = asyncHandler(async (req, res) => {

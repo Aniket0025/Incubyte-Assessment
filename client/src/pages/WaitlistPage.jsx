@@ -41,11 +41,18 @@ export default function WaitlistPage() {
     }
   };
 
-  const handleConfirmBooking = async (eventId, tickets, seatNumbers, paymentId, payment) => {
+  const handleConfirmBooking = async (
+    eventId,
+    tickets,
+    seatNumbers,
+    paymentId,
+    payment,
+    couponCode
+  ) => {
     setBookingError('');
     setBookingSubmitting(true);
     try {
-      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId);
+      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId, couponCode);
       await refreshWaitlistAndNotifications();
       setSelectedEvent(null);
       setToast({

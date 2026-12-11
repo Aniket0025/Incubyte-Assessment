@@ -1,11 +1,12 @@
 import axiosClient from './axiosClient';
 
 export const bookingApi = {
-  bookTickets: async (eventId, tickets, seatNumbers, paymentId) => {
+  bookTickets: async (eventId, tickets, seatNumbers, paymentId, couponCode) => {
     const payload = {
       tickets,
       ...(Array.isArray(seatNumbers) && seatNumbers.length > 0 ? { seatNumbers } : {}),
       ...(paymentId ? { paymentId } : {}),
+      ...(couponCode ? { couponCode } : {}),
     };
     const { data } = await axiosClient.post(`/events/${eventId}/book`, payload);
     return data.data;

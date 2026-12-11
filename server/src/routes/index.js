@@ -9,6 +9,7 @@ const notificationRoutes = require('./notification.routes');
 const ticketRoutes = require('./ticket.routes');
 const adminRoutes = require('./admin.routes');
 const paymentRoutes = require('./payment.routes');
+const couponRoutes = require('./coupon.routes');
 
 const router = express.Router();
 
@@ -26,5 +27,6 @@ router.use('/notifications', notificationRoutes);
 router.use('/tickets', ticketRoutes);
 router.use('/admin', adminRoutes);
 router.use('/payments', paymentRoutes);
+router.use('/coupons', couponRoutes);
 
 module.exports = router;

@@ -21,6 +21,21 @@ const bookingSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    subtotalPrice: {
+      type: Number,
+      min: [0, 'Subtotal cannot be negative'],
+    },
+    discountAmount: {
+      type: Number,
+      default: 0,
+      min: [0, 'Discount cannot be negative'],
+    },
+    couponCode: {
+      type: String,
+      uppercase: true,
+      trim: true,
+      default: null,
+    },
     totalPrice: {
       type: Number,
       required: true,

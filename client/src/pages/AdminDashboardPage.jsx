@@ -1,11 +1,12 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Plus, BarChart3, CalendarRange, QrCode, Search } from 'lucide-react';
+import { Plus, BarChart3, CalendarRange, QrCode, Search, Tag } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { analyticsApi } from '../api/analyticsApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { isEventStarted } from '../utils/formatters';
 import { useWaitlist } from '../hooks/useWaitlist';
 import AdminAnalyticsSection from '../components/admin/AdminAnalyticsSection';
+import AdminCouponSection from '../components/admin/AdminCouponSection';
 import AdminEventTable from '../components/admin/AdminEventTable';
 import EventFormModal from '../components/admin/EventFormModal';
 import AddSeatsModal from '../components/admin/AddSeatsModal';
@@ -229,6 +230,18 @@ export default function AdminDashboardPage() {
           <QrCode className="h-4 w-4" />
           Gate QR Verifier
         </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('coupons')}
+          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+            activeTab === 'coupons'
+              ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+          }`}
+        >
+          <Tag className="h-4 w-4" />
+          Promo Coupons
+        </button>
       </div>
 
       {activeTab === 'analytics' && (
@@ -337,6 +350,8 @@ export default function AdminDashboardPage() {
       )}
 
       {activeTab === 'verifier' && <TicketVerifierPanel />}
+
+      {activeTab === 'coupons' && <AdminCouponSection onNotify={setToast} />}
 
       <EventFormModal
         key={editingEvent?._id || (formOpen ? 'create' : 'closed')}

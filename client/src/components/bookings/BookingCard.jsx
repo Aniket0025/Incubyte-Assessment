@@ -1,5 +1,6 @@
 import { Calendar, MapPin, Ban, Share2, Star, QrCode } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
+import EventBanner from '../events/EventBanner';
 import {
   canCancelBooking,
   formatCurrency,
@@ -21,65 +22,83 @@ export default function BookingCard({
 
   return (
     <article
-      className={`rounded-xl border bg-white transition-colors ${
+      className={`overflow-hidden rounded-xl border bg-white transition-colors ${
         isCancelled ? 'border-[#E5DDD0] opacity-80' : 'border-[#E5DDD0]'
       }`}
     >
       <div className="flex flex-col justify-between gap-4 p-5 sm:flex-row sm:items-start">
-        <div className="space-y-2">
-          <div className="flex flex-wrap items-center gap-2">
-            <StatusBadge tone={isCancelled ? 'crimson' : 'pine'}>
-              {isCancelled ? 'Cancelled' : 'Confirmed'}
-            </StatusBadge>
-            {event?.eventCode && (
-              <span className="font-mono rounded bg-[#F2EDE4] px-2 py-0.5 text-xs font-medium text-[#5C554E] tabular-nums">
-                {event.eventCode}
-              </span>
-            )}
-            <span className="font-mono text-xs text-[#8C837A] tabular-nums">
-              Booked {formatShortDate(booking.bookedAt)}
-            </span>
-            {booking.payment?.transactionId && (
-              <StatusBadge
-                tone={booking.payment.paymentStatus === 'refunded' ? 'amber' : 'stone'}
-                mono
-              >
-                {booking.payment.paymentStatus === 'refunded' ? 'Refunded' : 'Paid'} &middot;{' '}
-                {booking.payment.transactionId}
+        <div className="flex min-w-0 flex-1 flex-col gap-4 sm:flex-row">
+          {event && (
+            <div className="w-full shrink-0 sm:w-36">
+              <EventBanner
+                event={event}
+                heightClass="h-28 sm:h-28"
+                roundedClass="rounded-lg"
+                showCategoryOverlay={false}
+              />
+            </div>
+          )}
+
+          <div className="min-w-0 flex-1 space-y-2">
+            <div className="flex flex-wrap items-center gap-2">
+              <StatusBadge tone={isCancelled ? 'crimson' : 'pine'}>
+                {isCancelled ? 'Cancelled' : 'Confirmed'}
               </StatusBadge>
+              {event?.eventCode && (
+                <span className="font-mono rounded bg-[#F2EDE4] px-2 py-0.5 text-xs font-medium text-[#5C554E] tabular-nums">
+                  {event.eventCode}
+                </span>
+              )}
+              <span className="font-mono text-xs text-[#8C837A] tabular-nums">
+                Booked {formatShortDate(booking.bookedAt)}
+              </span>
+              {booking.payment?.transactionId && (
+                <StatusBadge
+                  tone={booking.payment.paymentStatus === 'refunded' ? 'amber' : 'stone'}
+                  mono
+                >
+                  {booking.payment.paymentStatus === 'refunded' ? 'Refunded' : 'Paid'} &middot;{' '}
+                  {booking.payment.transactionId}
+                </StatusBadge>
+              )}
+              {booking.couponCode && booking.discountAmount > 0 && (
+                <StatusBadge tone="pine" mono>
+                  {booking.couponCode} &middot; -{formatCurrency(booking.discountAmount)}
+                </StatusBadge>
+              )}
+            </div>
+
+            <h3 className="font-display text-xl font-semibold text-[#181615]">
+              {event?.name || 'Event no longer listed'}
+            </h3>
+
+            {event && (
+              <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-[#5C554E]">
+                <span className="inline-flex items-center gap-1.5">
+                  <MapPin className="h-3.5 w-3.5 text-[#C84B31]" />
+                  {event.venue}
+                </span>
+                <span className="font-mono inline-flex items-center gap-1.5 text-xs tabular-nums">
+                  <Calendar className="h-3.5 w-3.5 text-[#5C554E]" />
+                  {formatEventDate(event.dateTime)}
+                </span>
+              </div>
+            )}
+
+            {Array.isArray(booking.seatNumbers) && booking.seatNumbers.length > 0 && (
+              <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+                <span className="text-xs font-medium text-[#5C554E]">Seats:</span>
+                {booking.seatNumbers.map((seat) => (
+                  <span
+                    key={seat}
+                    className="font-mono rounded border border-[#E5DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-semibold text-[#181615] tabular-nums"
+                  >
+                    {seat}
+                  </span>
+                ))}
+              </div>
             )}
           </div>
-
-          <h3 className="font-display text-xl font-semibold text-[#181615]">
-            {event?.name || 'Event no longer listed'}
-          </h3>
-
-          {event && (
-            <div className="flex flex-wrap gap-x-5 gap-y-1.5 text-sm text-[#5C554E]">
-              <span className="inline-flex items-center gap-1.5">
-                <MapPin className="h-3.5 w-3.5 text-[#C84B31]" />
-                {event.venue}
-              </span>
-              <span className="font-mono inline-flex items-center gap-1.5 text-xs tabular-nums">
-                <Calendar className="h-3.5 w-3.5 text-[#5C554E]" />
-                {formatEventDate(event.dateTime)}
-              </span>
-            </div>
-          )}
-
-          {Array.isArray(booking.seatNumbers) && booking.seatNumbers.length > 0 && (
-            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-              <span className="text-xs font-medium text-[#5C554E]">Seats:</span>
-              {booking.seatNumbers.map((seat) => (
-                <span
-                  key={seat}
-                  className="font-mono rounded border border-[#E5DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-semibold text-[#181615] tabular-nums"
-                >
-                  {seat}
-                </span>
-              ))}
-            </div>
-          )}
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-5 border-t border-dashed border-[#D8CEBE] pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">
@@ -87,9 +106,16 @@ export default function BookingCard({
             <p className="font-mono text-xs text-[#5C554E] tabular-nums">
               {booking.tickets} {booking.tickets === 1 ? 'ticket' : 'tickets'}
             </p>
-            <p className="font-mono text-xl font-semibold text-[#181615] tabular-nums">
-              {formatCurrency(booking.totalPrice)}
-            </p>
+            <div className="flex items-baseline gap-1.5 sm:justify-end">
+              {booking.subtotalPrice > booking.totalPrice && (
+                <span className="font-mono text-xs text-[#8C837A] line-through tabular-nums">
+                  {formatCurrency(booking.subtotalPrice)}
+                </span>
+              )}
+              <p className="font-mono text-xl font-semibold text-[#181615] tabular-nums">
+                {formatCurrency(booking.totalPrice)}
+              </p>
+            </div>
           </div>
 
           <div className="flex flex-wrap items-center gap-2">

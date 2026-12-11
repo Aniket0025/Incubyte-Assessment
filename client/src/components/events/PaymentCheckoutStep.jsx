@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import {
   CreditCard,
   Smartphone,
@@ -7,7 +7,12 @@ import {
   Lock,
   ArrowLeft,
   AlertCircle,
+  Tag,
+  CheckCircle2,
+  X,
 } from 'lucide-react';
+import { couponApi } from '../../api/couponApi';
+import { extractErrorMessage } from '../../api/axiosClient';
 import { formatCurrency } from '../../utils/formatters';
 
 const PAYMENT_METHODS = [
@@ -34,7 +39,68 @@ export default function PaymentCheckoutStep({
   const [walletProvider, setWalletProvider] = useState('MarqueePay');
   const [simulateOutcome, setSimulateOutcome] = useState('success');
 
-  const totalAmount = event.ticketPrice * ticketCount;
+  const [couponInput, setCouponInput] = useState('');
+  const [activeCoupons, setActiveCoupons] = useState([]);
+  const [appliedCoupon, setAppliedCoupon] = useState(null);
+  const [couponApplying, setCouponApplying] = useState(false);
+  const [couponError, setCouponError] = useState('');
+
+  useEffect(() => {
+    let cancelled = false;
+    couponApi
+      .getActive()
+      .then((list) => {
+        if (!cancelled && Array.isArray(list)) {
+          const matching = list.filter(
+            (c) =>
+              !Array.isArray(c.applicableCategories) ||
+              c.applicableCategories.length === 0 ||
+              c.applicableCategories.includes(event?.category)
+          );
+          setActiveCoupons(matching);
+        }
+      })
+      .catch(() => {
+        // Ignore if coupons list cannot be fetched (e.g. isolated component tests)
+      });
+    return () => {
+      cancelled = true;
+    };
+  }, [event?.category]);
+
+  const subtotalAmount = event.ticketPrice * ticketCount;
+  const discountAmount = appliedCoupon?.discountAmount || 0;
+  const totalAmount = Math.max(0, Number((subtotalAmount - discountAmount).toFixed(2)));
+
+  const handleApplyCoupon = async (codeToApply) => {
+    const rawCode = (codeToApply ?? couponInput).trim().toUpperCase();
+    if (!rawCode) {
+      setCouponError('Enter a promo code first');
+      return;
+    }
+    setCouponError('');
+    setCouponApplying(true);
+    try {
+      const validated = await couponApi.validate({
+        code: rawCode,
+        eventId: event._id,
+        ...(selectedSeats.length > 0 ? { seatNumbers: selectedSeats } : { tickets: ticketCount }),
+      });
+      setAppliedCoupon(validated);
+      setCouponInput(validated.couponCode);
+    } catch (err) {
+      setAppliedCoupon(null);
+      setCouponError(extractErrorMessage(err, 'Coupon could not be applied'));
+    } finally {
+      setCouponApplying(false);
+    }
+  };
+
+  const handleRemoveCoupon = () => {
+    setAppliedCoupon(null);
+    setCouponInput('');
+    setCouponError('');
+  };
 
   const handleSubmit = (e) => {
     e.preventDefault();
@@ -48,6 +114,7 @@ export default function PaymentCheckoutStep({
       bankName,
       walletProvider,
       simulateOutcome,
+      ...(appliedCoupon?.couponCode ? { couponCode: appliedCoupon.couponCode } : {}),
     });
   };
 
@@ -64,22 +131,118 @@ export default function PaymentCheckoutStep({
       )}
 
       {/* Order Summary */}
-      <div className="flex items-center justify-between rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] px-4 py-3">
-        <div>
-          <p className="text-xs font-semibold text-[#181615]">{event.name}</p>
-          <p className="font-mono mt-0.5 text-[11px] text-[#5C554E] tabular-nums">
-            {ticketCount} {ticketCount === 1 ? 'seat' : 'seats'}
-            {selectedSeats.length > 0 ? ` (${selectedSeats.join(', ')})` : ''}
+      <div className="rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] px-4 py-3">
+        <div className="flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <p className="truncate text-xs font-semibold text-[#181615]">{event.name}</p>
+            <p className="font-mono mt-0.5 text-[11px] text-[#5C554E] tabular-nums">
+              {ticketCount} {ticketCount === 1 ? 'seat' : 'seats'}
+              {selectedSeats.length > 0 ? ` (${selectedSeats.join(', ')})` : ''}
+            </p>
+          </div>
+          <div className="shrink-0 text-right">
+            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+              Total Due
+            </span>
+            <div className="flex items-baseline justify-end gap-1.5">
+              {discountAmount > 0 && (
+                <span className="font-mono text-xs text-[#8C837A] line-through tabular-nums">
+                  {formatCurrency(subtotalAmount)}
+                </span>
+              )}
+              <span className="font-mono text-xl font-semibold text-[#181615] tabular-nums">
+                {formatCurrency(totalAmount)}
+              </span>
+            </div>
+          </div>
+        </div>
+        {discountAmount > 0 && appliedCoupon && (
+          <div className="mt-2 flex items-center justify-between border-t border-dashed border-[#D8CEBE] pt-2 text-[11px]">
+            <span className="inline-flex items-center gap-1 font-semibold text-[#1E4D3B]">
+              <Tag className="h-3 w-3" />
+              Promo {appliedCoupon.couponCode} applied
+            </span>
+            <span className="font-mono font-semibold text-[#1E4D3B] tabular-nums">
+              -{formatCurrency(discountAmount)} saved
+            </span>
+          </div>
+        )}
+      </div>
+
+      {/* Promo Coupon Box */}
+      <div className="rounded-lg border border-[#E5DDD0] bg-white p-3.5">
+        <div className="flex items-center justify-between gap-2">
+          <label
+            htmlFor="checkout-coupon"
+            className="inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]"
+          >
+            <Tag className="h-3.5 w-3.5 text-[#C84B31]" />
+            Promo / Discount Coupon
+          </label>
+          {appliedCoupon && (
+            <button
+              type="button"
+              onClick={handleRemoveCoupon}
+              className="inline-flex items-center gap-1 text-[11px] font-semibold text-[#9E2A2B] hover:underline"
+            >
+              <X className="h-3 w-3" />
+              Remove
+            </button>
+          )}
+        </div>
+
+        <div className="mt-2 flex gap-2">
+          <input
+            id="checkout-coupon"
+            type="text"
+            value={couponInput}
+            onChange={(e) => setCouponInput(e.target.value.toUpperCase())}
+            placeholder="Enter promo code (e.g. MARQUEE20)"
+            disabled={Boolean(appliedCoupon) || couponApplying}
+            className="font-mono min-w-0 flex-1 rounded-md border border-[#D8CEBE] bg-[#FAF7F2]/60 px-3 py-1.5 text-xs uppercase text-[#181615] placeholder-[#9B9186] focus:border-[#C84B31] focus:outline-none disabled:opacity-65"
+          />
+          {appliedCoupon ? (
+            <span className="inline-flex items-center gap-1 rounded-md border border-[#1E4D3B]/30 bg-[#EFF7F3] px-3 py-1.5 text-xs font-semibold text-[#1E4D3B]">
+              <CheckCircle2 className="h-3.5 w-3.5" />
+              Applied
+            </span>
+          ) : (
+            <button
+              type="button"
+              onClick={() => handleApplyCoupon()}
+              disabled={couponApplying || !couponInput.trim()}
+              className="rounded-md bg-[#181615] px-3.5 py-1.5 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C84B31] disabled:opacity-50"
+            >
+              {couponApplying ? 'Checking...' : 'Apply'}
+            </button>
+          )}
+        </div>
+
+        {couponError && (
+          <p role="alert" className="mt-1.5 text-xs font-medium text-[#9E2A2B]">
+            {couponError}
           </p>
-        </div>
-        <div className="text-right">
-          <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
-            Total Due
-          </span>
-          <span className="font-mono text-xl font-semibold text-[#181615] tabular-nums">
-            {formatCurrency(totalAmount)}
-          </span>
-        </div>
+        )}
+
+        {activeCoupons.length > 0 && !appliedCoupon && (
+          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
+            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+              Available:
+            </span>
+            {activeCoupons.slice(0, 4).map((c) => (
+              <button
+                key={c._id || c.code}
+                type="button"
+                onClick={() => handleApplyCoupon(c.code)}
+                className="font-mono rounded border border-[#C84B31]/30 bg-[#FFF4F1] px-2 py-0.5 text-[10px] font-semibold text-[#C84B31] transition-colors hover:bg-[#C84B31] hover:text-white"
+                title={c.description || `Apply ${c.code}`}
+              >
+                {c.code} &middot;{' '}
+                {c.discountType === 'percentage' ? `${c.discountValue}% off` : `$${c.discountValue} off`}
+              </button>
+            ))}
+          </div>
+        )}
       </div>
 
       {/* Method Tabs */}

@@ -5,9 +5,11 @@ const WaitlistRepository = require('../repositories/waitlist.repository');
 const NotificationRepository = require('../repositories/notification.repository');
 const TicketRepository = require('../repositories/ticket.repository');
 const PaymentRepository = require('../repositories/payment.repository');
+const CouponRepository = require('../repositories/coupon.repository');
 const WaitlistService = require('../services/waitlist.service');
 const TicketService = require('../services/ticket.service');
 const PaymentService = require('../services/payment.service');
+const CouponService = require('../services/coupon.service');
 const BookingService = require('../services/booking.service');
 
 const bookingRepository = new BookingRepository();
@@ -18,13 +20,20 @@ const waitlistService = new WaitlistService(
   eventRepository
 );
 const ticketService = new TicketService(new TicketRepository(), bookingRepository);
-const paymentService = new PaymentService(new PaymentRepository(), eventRepository);
+const couponService = new CouponService(new CouponRepository());
+const paymentService = new PaymentService(
+  new PaymentRepository(),
+  eventRepository,
+  bookingRepository,
+  couponService
+);
 const bookingService = new BookingService(
   bookingRepository,
   eventRepository,
   waitlistService,
   ticketService,
-  paymentService
+  paymentService,
+  couponService
 );
 
 const bookTickets = asyncHandler(async (req, res) => {
@@ -33,7 +42,8 @@ const bookTickets = asyncHandler(async (req, res) => {
     req.params.id,
     req.body.tickets,
     req.body.seatNumbers,
-    req.body.paymentId
+    req.body.paymentId,
+    req.body.couponCode
   );
   res.status(201).json({ success: true, data: booking });
 });

@@ -71,11 +71,18 @@ export default function SavedEventsPage() {
     }
   };
 
-  const handleConfirmBooking = async (eventId, tickets, seatNumbers, paymentId, payment) => {
+  const handleConfirmBooking = async (
+    eventId,
+    tickets,
+    seatNumbers,
+    paymentId,
+    payment,
+    couponCode
+  ) => {
     setBookingError('');
     setBookingSubmitting(true);
     try {
-      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId);
+      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId, couponCode);
       decrementSavedEventSeats(eventId, tickets);
       await refreshWaitlistAndNotifications();
       setSelectedEvent(null);

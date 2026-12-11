@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Minus, Plus, AlertCircle, Grid3X3, Hash, ArrowRight, Share2 } from 'lucide-react';
 import Modal from '../common/Modal';
+import EventBanner from './EventBanner';
 import SeatMapSelector from './SeatMapSelector';
 import PaymentCheckoutStep from './PaymentCheckoutStep';
 import { eventApi } from '../../api/eventApi';
@@ -162,7 +163,14 @@ export default function BookTicketModal({
     try {
       const payment = await paymentApi.simulatePayment(paymentPayload);
       const seatArg = mode === 'map' ? selectedSeats : undefined;
-      await onConfirm(event._id, activeCount, seatArg, payment._id, payment);
+      await onConfirm(
+        event._id,
+        activeCount,
+        seatArg,
+        payment._id,
+        payment,
+        paymentPayload.couponCode
+      );
     } catch (err) {
       setPaymentError(extractErrorMessage(err, 'Payment could not be completed'));
       await syncSeatMap();
@@ -204,8 +212,15 @@ export default function BookTicketModal({
             </div>
           )}
 
-          <div className="rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-3.5">
-            <div className="flex items-start justify-between gap-3">
+          <div className="overflow-hidden rounded-lg border border-[#E5DDD0] bg-[#FAF7F2]">
+            <EventBanner
+              event={event}
+              heightClass="h-24"
+              roundedClass="rounded-none"
+              showCategoryOverlay={false}
+            />
+            <div className="p-3.5">
+              <div className="flex items-start justify-between gap-3">
               <div>
                 <h3 className="font-display text-lg font-semibold text-[#181615]">{event.name}</h3>
                 <p className="font-mono mt-1 text-xs text-[#5C554E] tabular-nums">
@@ -229,6 +244,7 @@ export default function BookTicketModal({
               <span className="font-mono font-semibold text-[#1E4D3B] tabular-nums">
                 {seatMap ? seatMap.seatsAvailable : event.seatsAvailable}
               </span>
+            </div>
             </div>
           </div>
 

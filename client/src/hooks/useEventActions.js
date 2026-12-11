@@ -75,11 +75,18 @@ export function useEventActions(setEvents) {
     }
   };
 
-  const handleConfirmBooking = async (eventId, tickets, seatNumbers, paymentId, payment) => {
+  const handleConfirmBooking = async (
+    eventId,
+    tickets,
+    seatNumbers,
+    paymentId,
+    payment,
+    couponCode
+  ) => {
     setBookingError('');
     setBookingSubmitting(true);
     try {
-      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId);
+      await bookingApi.bookTickets(eventId, tickets, seatNumbers, paymentId, couponCode);
       setEvents((prev) =>
         prev.map((evt) =>
           evt._id === eventId

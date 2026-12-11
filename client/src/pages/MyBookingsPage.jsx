@@ -163,6 +163,11 @@ export default function MyBookingsPage() {
                   <span className="font-mono text-xs text-[#8C837A]">
                     {formatShortDate(pay.createdAt)}
                   </span>
+                  {pay.couponCode && pay.discountAmount > 0 && (
+                    <StatusBadge tone="pine" mono>
+                      {pay.couponCode} · -{formatCurrency(pay.discountAmount)}
+                    </StatusBadge>
+                  )}
                 </div>
                 <p className="mt-1 text-sm font-semibold text-[#181615]">
                   {pay.event?.name || 'Event'} ({pay.event?.eventCode || 'N/A'})

@@ -16,19 +16,22 @@ class BookingService {
    * @param {import('./waitlist.service')} [waitlistService]
    * @param {import('./ticket.service')} [ticketService]
    * @param {import('./payment.service')} [paymentService]
+   * @param {import('./coupon.service')} [couponService]
    */
   constructor(
     bookingRepository,
     eventRepository,
     waitlistService = null,
     ticketService = null,
-    paymentService = null
+    paymentService = null,
+    couponService = null
   ) {
     this.bookingRepository = bookingRepository;
     this.eventRepository = eventRepository;
     this.waitlistService = waitlistService;
     this.ticketService = ticketService;
     this.paymentService = paymentService;
+    this.couponService = couponService;
   }
 
   /**
@@ -91,9 +94,11 @@ class BookingService {
    * @param {string} eventId
    * @param {number} [tickets]
    * @param {string[]} [seatNumbers]
+   * @param {string} [paymentId]
+   * @param {string} [couponCode]
    * @returns {Promise<object>}
    */
-  async bookTickets(userId, eventId, tickets, seatNumbers, paymentId) {
+  async bookTickets(userId, eventId, tickets, seatNumbers, paymentId, couponCode) {
     let normalizedSeats = null;
     let ticketCount = tickets;
 
@@ -117,7 +122,24 @@ class BookingService {
       throw new AppError('Cannot book tickets for an event that has already started', 400);
     }
 
-    const expectedTotalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
+    const subtotalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
+    let discountAmount = 0;
+    let appliedCouponCode = null;
+    let discountMeta = null;
+    let expectedTotalPrice = subtotalPrice;
+
+    if (couponCode && this.couponService) {
+      discountMeta = await this.couponService.validateAndCalculateDiscount({
+        code: couponCode,
+        userId,
+        event,
+        subtotal: subtotalPrice,
+      });
+      discountAmount = discountMeta.discountAmount;
+      appliedCouponCode = discountMeta.couponCode;
+      expectedTotalPrice = discountMeta.finalTotal;
+    }
+
     let verifiedPayment = null;
     if (paymentId && this.paymentService) {
       verifiedPayment = await this.paymentService.verifyPaymentForBooking(paymentId, {
@@ -158,11 +180,18 @@ class BookingService {
     const reservedSeats = normalizedSeats || updatedEvent._assignedSeatNumbers || [];
 
     try {
+      if (discountMeta && this.couponService) {
+        await this.couponService.redeemCoupon(discountMeta.coupon._id);
+      }
+
       const totalPrice = expectedTotalPrice;
       const bookingPayload = {
         user: userId,
         event: eventId,
         tickets: ticketCount,
+        subtotalPrice,
+        discountAmount,
+        ...(appliedCouponCode ? { couponCode: appliedCouponCode } : {}),
         totalPrice,
         bookedAt: new Date(),
         status: 'confirmed',
