@@ -6,9 +6,11 @@ const AppError = require('../utils/AppError');
 class EventService {
   /**
    * @param {import('../repositories/event.repository')} eventRepository
+   * @param {import('../repositories/user.repository')} [userRepository]
    */
-  constructor(eventRepository) {
+  constructor(eventRepository, userRepository = null) {
     this.eventRepository = eventRepository;
+    this.userRepository = userRepository;
   }
 
   normalizeCode(code) {
@@ -133,6 +135,9 @@ class EventService {
     const deleted = await this.eventRepository.deleteById(eventId);
     if (!deleted) {
       throw new AppError('Event not found', 404);
+    }
+    if (this.userRepository) {
+      await this.userRepository.removeEventFromAllSavedLists(eventId);
     }
     return deleted;
   }

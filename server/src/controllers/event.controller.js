@@ -1,8 +1,9 @@
 const asyncHandler = require('../utils/asyncHandler');
 const EventRepository = require('../repositories/event.repository');
+const UserRepository = require('../repositories/user.repository');
 const EventService = require('../services/event.service');
 
-const eventService = new EventService(new EventRepository());
+const eventService = new EventService(new EventRepository(), new UserRepository());
 
 const createEvent = asyncHandler(async (req, res) => {
   const event = await eventService.createEvent(req.body, req.user.userId);
