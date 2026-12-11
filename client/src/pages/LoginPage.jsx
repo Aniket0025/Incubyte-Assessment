@@ -33,7 +33,7 @@ export default function LoginPage() {
   return (
     <div className="mx-auto flex min-h-[calc(100vh-8rem)] max-w-5xl items-center px-4 py-10 sm:px-6">
       <div className="grid w-full overflow-hidden rounded-2xl border border-[#E5DDD0] bg-white shadow-sm md:grid-cols-12">
-        <div className="flex flex-col justify-between border-b border-[#E5DDD0] bg-[#181615] p-8 text-[#FAF7F2] md:col-span-5 md:border-r md:border-b-0">
+        <div className="auth-hero-dark flex flex-col justify-between border-b border-[#E5DDD0] bg-[#181615] p-6 text-[#FAF7F2] sm:p-8 md:col-span-5 md:border-r md:border-b-0">
           <div>
             <div className="inline-flex items-center gap-2 rounded-full border border-white/15 bg-white/5 px-3 py-1">
               <Ticket className="h-3.5 w-3.5 text-[#E88A73]" />

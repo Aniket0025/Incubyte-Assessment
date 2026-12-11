@@ -122,14 +122,14 @@ export default function ShareEventModal({ event, isOpen, onClose }) {
           >
             Direct Event Link
           </label>
-          <div className="mt-1.5 flex items-center gap-2">
+          <div className="mt-1.5 flex flex-col gap-2 sm:flex-row sm:items-center">
             <input
               id="share-event-url"
               type="text"
               readOnly
               value={links.url}
               onFocus={(e) => e.target.select()}
-              className="font-mono flex-1 rounded-lg border border-[#D8CEBE] bg-[#FAF7F2] px-3 py-2 text-xs text-[#181615] focus:border-[#C84B31] focus:outline-none"
+              className="font-mono min-w-0 flex-1 rounded-lg border border-[#D8CEBE] bg-[#FAF7F2] px-3 py-2 text-xs text-[#181615] focus:border-[#C84B31] focus:outline-none"
             />
             <button
               type="button"

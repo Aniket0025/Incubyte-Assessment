@@ -237,7 +237,7 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose, onShare 
                         <img
                           src={ticket.qrCodeDataUrl}
                           alt={`QR code for ${ticket.ticketCode}`}
-                          className="h-32 w-32 rounded bg-white p-1 transition-transform group-hover:scale-[1.02]"
+                          className="qr-quiet-zone h-32 w-32 rounded bg-white p-1.5 transition-transform group-hover:scale-[1.02]"
                         />
                         <span className="font-mono mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#5C554E] group-hover:text-[#C84B31]">
                           <Maximize2 className="h-2.5 w-2.5" />
@@ -290,11 +290,11 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose, onShare 
             </p>
 
             {/* High-contrast white quiet-zone container optimized for gate QR scanners */}
-            <div className="my-5 rounded-2xl border border-[#E5DDD0] bg-white p-5 shadow-inner">
+            <div className="qr-quiet-zone my-5 rounded-2xl border border-[#E5DDD0] bg-white p-5 shadow-inner">
               <img
                 src={expandedTicket.qrCodeDataUrl}
                 alt={`Full screen QR code for ${expandedTicket.ticketCode}`}
-                className="mx-auto h-72 w-72 max-h-[55vh] max-w-[75vw] object-contain"
+                className="qr-quiet-zone mx-auto h-64 w-64 max-h-[55vh] max-w-[75vw] object-contain sm:h-72 sm:w-72"
               />
             </div>
 

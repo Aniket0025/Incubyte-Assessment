@@ -1,4 +1,5 @@
 import { BrowserRouter, Route, Routes } from 'react-router-dom';
+import { ThemeProvider } from './context/ThemeContext';
 import { AuthProvider } from './context/AuthContext';
 import { PreferencesProvider } from './context/PreferencesContext';
 import { WaitlistProvider } from './context/WaitlistContext';
@@ -18,72 +19,74 @@ import NotFoundPage from './pages/NotFoundPage';
 
 export default function App() {
   return (
-    <AuthProvider>
-      <PreferencesProvider>
-        <WaitlistProvider>
-          <BrowserRouter>
-            <div className="flex min-h-screen flex-col bg-[#FAF7F2] text-[#181615]">
-              <Navbar />
-              <main className="flex-1">
-                <Routes>
-                  <Route path="/login" element={<LoginPage />} />
-                  <Route path="/register" element={<RegisterPage />} />
-                  <Route
-                    path="/"
-                    element={
-                      <ProtectedRoute>
-                        <HomePage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/calendar"
-                    element={
-                      <ProtectedRoute>
-                        <CalendarPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/saved"
-                    element={
-                      <ProtectedRoute>
-                        <SavedEventsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/waitlist"
-                    element={
-                      <ProtectedRoute>
-                        <WaitlistPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/bookings"
-                    element={
-                      <ProtectedRoute>
-                        <MyBookingsPage />
-                      </ProtectedRoute>
-                    }
-                  />
-                  <Route
-                    path="/admin"
-                    element={
-                      <AdminRoute>
-                        <AdminDashboardPage />
-                      </AdminRoute>
-                    }
-                  />
-                  <Route path="*" element={<NotFoundPage />} />
-                </Routes>
-              </main>
-              <Footer />
-            </div>
-          </BrowserRouter>
-        </WaitlistProvider>
-      </PreferencesProvider>
-    </AuthProvider>
+    <ThemeProvider>
+      <AuthProvider>
+        <PreferencesProvider>
+          <WaitlistProvider>
+            <BrowserRouter>
+              <div className="flex min-h-dvh flex-col bg-[#FAF7F2] text-[#181615] transition-colors duration-200">
+                <Navbar />
+                <main className="flex-1">
+                  <Routes>
+                    <Route path="/login" element={<LoginPage />} />
+                    <Route path="/register" element={<RegisterPage />} />
+                    <Route
+                      path="/"
+                      element={
+                        <ProtectedRoute>
+                          <HomePage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/calendar"
+                      element={
+                        <ProtectedRoute>
+                          <CalendarPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/saved"
+                      element={
+                        <ProtectedRoute>
+                          <SavedEventsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/waitlist"
+                      element={
+                        <ProtectedRoute>
+                          <WaitlistPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/bookings"
+                      element={
+                        <ProtectedRoute>
+                          <MyBookingsPage />
+                        </ProtectedRoute>
+                      }
+                    />
+                    <Route
+                      path="/admin"
+                      element={
+                        <AdminRoute>
+                          <AdminDashboardPage />
+                        </AdminRoute>
+                      }
+                    />
+                    <Route path="*" element={<NotFoundPage />} />
+                  </Routes>
+                </main>
+                <Footer />
+              </div>
+            </BrowserRouter>
+          </WaitlistProvider>
+        </PreferencesProvider>
+      </AuthProvider>
+    </ThemeProvider>
   );
 }

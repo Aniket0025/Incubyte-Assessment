@@ -2,6 +2,7 @@ import { render, screen, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach } from 'vitest';
 import Navbar from '../components/common/Navbar';
+import { ThemeProvider } from '../context/ThemeContext';
 import { useAuth } from '../hooks/useAuth';
 import { usePreferences } from '../hooks/usePreferences';
 import { useWaitlist } from '../hooks/useWaitlist';
@@ -77,5 +78,29 @@ describe('Navbar', () => {
     const signOutButtons = screen.getAllByRole('button', { name: /sign out/i });
     fireEvent.click(signOutButtons[0]);
     expect(logout).toHaveBeenCalledTimes(1);
+  });
+
+  it('toggles between dark mode and light mode from the Navbar theme button', () => {
+    window.localStorage.clear();
+    document.documentElement.classList.remove('dark');
+    useAuth.mockReturnValue({
+      isAuthenticated: false,
+      isAdmin: false,
+      user: null,
+      logout: vi.fn(),
+    });
+
+    render(
+      <ThemeProvider>
+        <MemoryRouter initialEntries={['/login']}>
+          <Navbar />
+        </MemoryRouter>
+      </ThemeProvider>
+    );
+
+    const toggleBtn = screen.getByRole('button', { name: /switch to dark mode/i });
+    fireEvent.click(toggleBtn);
+    expect(document.documentElement).toHaveClass('dark');
+    expect(screen.getByRole('button', { name: /switch to light mode/i })).toBeInTheDocument();
   });
 });

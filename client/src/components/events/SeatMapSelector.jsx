@@ -109,7 +109,7 @@ export default function SeatMapSelector({
                     }}
                     aria-label={`Seat ${seat.seatNumber} (${isBooked ? 'booked' : isSelected ? 'selected' : 'available'})`}
                     aria-pressed={isSelected}
-                    className={`font-mono h-7 rounded border text-[10px] font-semibold tabular-nums transition-all ${
+                    className={`font-mono h-9 rounded border text-[11px] font-semibold tabular-nums transition-all sm:h-7 sm:text-[10px] ${
                       isBooked
                         ? 'cursor-not-allowed border-[#D8CEBE] bg-[#E5DDD0] text-[#9B9186] line-through'
                         : isSelected

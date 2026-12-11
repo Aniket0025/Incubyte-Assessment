@@ -7,11 +7,14 @@ import {
   Heart,
   LogOut,
   Menu,
+  Moon,
   ShieldCheck,
+  Sun,
   Ticket,
   X,
 } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
+import { useTheme } from '../../hooks/useTheme';
 import { usePreferences } from '../../hooks/usePreferences';
 import { useWaitlist } from '../../hooks/useWaitlist';
 import NotificationBell from '../waitlist/NotificationBell';
@@ -25,10 +28,23 @@ const getInitials = (name = '') => {
 
 export default function Navbar() {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
+  const { isDark, toggleTheme } = useTheme();
   const { wishlist, favorites } = usePreferences();
   const { waitlist } = useWaitlist();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
+
+  const renderThemeToggle = () => (
+    <button
+      type="button"
+      onClick={toggleTheme}
+      aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      title={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+      className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-[#E5DDD0] bg-white text-[#181615] transition-colors hover:border-[#C84B31] hover:text-[#C84B31]"
+    >
+      {isDark ? <Sun className="h-4 w-4" /> : <Moon className="h-4 w-4" />}
+    </button>
+  );
 
   const savedCount = new Set([...wishlist.map((e) => e._id), ...favorites.map((e) => e._id)]).size;
   const initials = getInitials(user?.name);
@@ -132,7 +148,8 @@ export default function Navbar() {
             </nav>
 
             {/* Right Desktop Account & Utility Controls */}
-            <div className="hidden shrink-0 items-center gap-2.5 lg:flex">
+            <div className="hidden shrink-0 items-center gap-2 lg:flex">
+              {renderThemeToggle()}
               <NotificationBell />
 
               <div
@@ -162,6 +179,7 @@ export default function Navbar() {
 
             {/* Mobile & Tablet Menu Trigger */}
             <div className="flex items-center gap-2 lg:hidden">
+              {renderThemeToggle()}
               <NotificationBell />
               <button
                 type="button"
@@ -175,7 +193,8 @@ export default function Navbar() {
             </div>
           </>
         ) : (
-          <div className="flex items-center gap-3">
+          <div className="flex items-center gap-2.5 sm:gap-3">
+            {renderThemeToggle()}
             <Link
               to="/login"
               className="rounded-full px-3 py-1.5 text-sm font-medium text-[#5C554E] transition-colors hover:text-[#181615]"
@@ -184,7 +203,7 @@ export default function Navbar() {
             </Link>
             <Link
               to="/register"
-              className="rounded-full bg-[#C84B31] px-4 py-2 text-sm font-semibold text-white transition-colors hover:bg-[#A83B24]"
+              className="rounded-full bg-[#C84B31] px-3.5 py-2 text-xs font-semibold text-white transition-colors hover:bg-[#A83B24] sm:px-4 sm:text-sm"
             >
               Create Account
             </Link>
