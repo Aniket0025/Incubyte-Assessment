@@ -1,5 +1,6 @@
 import { Pencil, PlusCircle, Trash2, Users } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
+import EventBanner from '../events/EventBanner';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
 export default function AdminEventTable({ events, onEdit, onAddSeats, onViewWaitlist, onDelete }) {
@@ -73,8 +74,15 @@ export default function AdminEventTable({ events, onEdit, onAddSeats, onViewWait
         {events.map((event) => (
           <article
             key={event._id}
-            className="rounded-xl border border-[#E5DDD0] bg-white p-4 shadow-2xs"
+            className="overflow-hidden rounded-xl border border-[#E5DDD0] bg-white shadow-2xs"
           >
+            <EventBanner
+              event={event}
+              heightClass="h-24"
+              roundedClass="rounded-none"
+              showCategoryOverlay={false}
+            />
+            <div className="p-4">
             <div className="flex items-start justify-between gap-2">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="font-mono rounded bg-[#F2EDE4] px-2 py-0.5 text-xs font-medium text-[#181615] tabular-nums">
@@ -104,6 +112,7 @@ export default function AdminEventTable({ events, onEdit, onAddSeats, onViewWait
             <div className="mt-3 flex flex-wrap items-center gap-1.5 border-t border-[#E5DDD0] pt-3">
               {renderActions(event)}
             </div>
+            </div>
           </article>
         ))}
       </div>
@@ -131,10 +140,22 @@ export default function AdminEventTable({ events, onEdit, onAddSeats, onViewWait
                     </span>
                   </td>
                   <td className="px-4 py-3.5">
-                    <p className="font-semibold text-[#181615]">{event.name}</p>
-                    <p className="text-xs text-[#5C554E]">
-                      {event.venue} &middot; <span className="capitalize">{event.category}</span>
-                    </p>
+                    <div className="flex items-center gap-3">
+                      <div className="w-14 shrink-0">
+                        <EventBanner
+                          event={event}
+                          heightClass="h-9"
+                          roundedClass="rounded-md"
+                          showCategoryOverlay={false}
+                        />
+                      </div>
+                      <div className="min-w-0">
+                        <p className="font-semibold text-[#181615]">{event.name}</p>
+                        <p className="text-xs text-[#5C554E]">
+                          {event.venue} &middot; <span className="capitalize">{event.category}</span>
+                        </p>
+                      </div>
+                    </div>
                   </td>
                   <td className="font-mono px-4 py-3.5 text-xs whitespace-nowrap text-[#5C554E] tabular-nums">
                     {formatEventDate(event.dateTime)}

@@ -33,4 +33,8 @@ export const eventApi = {
     const { data } = await axiosClient.get(`/events/${id}/seats`);
     return data.data;
   },
+  uploadBanner: async (imageDataUrl) => {
+    const { data } = await axiosClient.post('/events/upload-banner', { imageDataUrl });
+    return data.data;
+  },
 };

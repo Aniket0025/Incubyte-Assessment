@@ -9,6 +9,7 @@ import EventSearchFilter from '../components/events/EventSearchFilter';
 import EventList from '../components/events/EventList';
 import EventCalendar from '../components/events/EventCalendar';
 import EventActionModals from '../components/events/EventActionModals';
+import EventBanner from '../components/events/EventBanner';
 
 const INITIAL_FILTERS = {
   name: '',
@@ -121,18 +122,28 @@ export default function HomePage() {
           aria-label="Shared event spotlight"
           className="flex flex-col justify-between gap-4 rounded-xl border border-[#C84B31]/35 bg-[#FFF9F6] p-4 shadow-xs sm:flex-row sm:items-center sm:px-5"
         >
-          <div className="space-y-1">
-            <span className="font-mono inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C84B31]">
-              <Sparkles className="h-3.5 w-3.5" />
-              Shared Invitation · {sharedEvent.eventCode}
-            </span>
-            <h2 className="font-display text-xl font-semibold text-[#181615]">
-              {sharedEvent.name}
-            </h2>
-            <p className="font-mono text-xs text-[#5C554E] tabular-nums">
-              {formatEventDate(sharedEvent.dateTime)} &middot; {sharedEvent.venue} &middot;{' '}
-              {formatCurrency(sharedEvent.ticketPrice)} / seat
-            </p>
+          <div className="flex min-w-0 items-center gap-3.5">
+            <div className="hidden w-24 shrink-0 sm:block">
+              <EventBanner
+                event={sharedEvent}
+                heightClass="h-16"
+                roundedClass="rounded-lg"
+                showCategoryOverlay={false}
+              />
+            </div>
+            <div className="min-w-0 space-y-1">
+              <span className="font-mono inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C84B31]">
+                <Sparkles className="h-3.5 w-3.5" />
+                Shared Invitation · {sharedEvent.eventCode}
+              </span>
+              <h2 className="font-display truncate text-xl font-semibold text-[#181615]">
+                {sharedEvent.name}
+              </h2>
+              <p className="font-mono text-xs text-[#5C554E] tabular-nums">
+                {formatEventDate(sharedEvent.dateTime)} &middot; {sharedEvent.venue} &middot;{' '}
+                {formatCurrency(sharedEvent.ticketPrice)} / seat
+              </p>
+            </div>
           </div>
           <div className="flex flex-wrap items-center gap-2">
             {!isSoldOut(sharedEvent.seatsAvailable) ? (

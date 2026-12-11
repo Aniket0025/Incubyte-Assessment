@@ -43,6 +43,16 @@ const eventSchema = new mongoose.Schema(
       type: [String],
       default: [],
     },
+    bannerImage: {
+      type: String,
+      trim: true,
+      default: '',
+    },
+    bannerPublicId: {
+      type: String,
+      trim: true,
+      default: '',
+    },
     averageRating: {
       type: Number,
       default: 0,

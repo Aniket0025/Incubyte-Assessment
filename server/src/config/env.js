@@ -21,4 +21,10 @@ module.exports = {
   jwtSecret: process.env.JWT_SECRET || 'test-jwt-secret-key',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
   clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  cloudinary: {
+    cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
+    apiKey: process.env.CLOUDINARY_API_KEY || '',
+    apiSecret: process.env.CLOUDINARY_API_SECRET || '',
+    folder: process.env.CLOUDINARY_UPLOAD_FOLDER || 'marquee-events',
+  },
 };

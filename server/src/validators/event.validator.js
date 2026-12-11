@@ -33,6 +33,12 @@ const validateCreateEventBody = (body) => {
   if (!Number.isInteger(seatsAvailable) || seatsAvailable < 0) {
     throw new AppError('Seats available must be a non-negative whole number', 400);
   }
+
+  if (body.bannerImage !== undefined && body.bannerImage !== '') {
+    if (typeof body.bannerImage !== 'string' || !/^https?:\/\/.+/i.test(body.bannerImage.trim())) {
+      throw new AppError('bannerImage must be a valid HTTP/HTTPS image URL', 400);
+    }
+  }
 };
 
 /**
@@ -65,6 +71,11 @@ const validateUpdateEventBody = (body) => {
   }
   if (seatsAvailable !== undefined && (!Number.isInteger(seatsAvailable) || seatsAvailable < 0)) {
     throw new AppError('Seats available must be a non-negative whole number', 400);
+  }
+  if (body.bannerImage !== undefined && body.bannerImage !== '') {
+    if (typeof body.bannerImage !== 'string' || !/^https?:\/\/.+/i.test(body.bannerImage.trim())) {
+      throw new AppError('bannerImage must be a valid HTTP/HTTPS image URL', 400);
+    }
   }
 };
 

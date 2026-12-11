@@ -51,6 +51,8 @@ class EventService {
       dateTime: new Date(payload.dateTime),
       ticketPrice: Number(payload.ticketPrice),
       seatsAvailable: Number(payload.seatsAvailable),
+      bannerImage: typeof payload.bannerImage === 'string' ? payload.bannerImage.trim() : '',
+      bannerPublicId: typeof payload.bannerPublicId === 'string' ? payload.bannerPublicId.trim() : '',
       createdBy: adminUserId,
     });
   }
@@ -134,6 +136,13 @@ class EventService {
     if (payload.dateTime !== undefined) updates.dateTime = new Date(payload.dateTime);
     if (payload.ticketPrice !== undefined) updates.ticketPrice = Number(payload.ticketPrice);
     if (payload.seatsAvailable !== undefined) updates.seatsAvailable = Number(payload.seatsAvailable);
+    if (payload.bannerImage !== undefined) {
+      updates.bannerImage = typeof payload.bannerImage === 'string' ? payload.bannerImage.trim() : '';
+    }
+    if (payload.bannerPublicId !== undefined) {
+      updates.bannerPublicId =
+        typeof payload.bannerPublicId === 'string' ? payload.bannerPublicId.trim() : '';
+    }
 
     return this.eventRepository.updateById(eventId, updates);
   }

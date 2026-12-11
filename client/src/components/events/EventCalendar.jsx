@@ -15,6 +15,7 @@ import {
   Ticket,
 } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
+import EventBanner from './EventBanner';
 import {
   EVENT_CATEGORIES,
   formatCurrency,
@@ -467,8 +468,15 @@ export default function EventCalendar({
                 return (
                   <article
                     key={event._id}
-                    className="rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]/60 p-4 transition-colors hover:bg-white"
+                    className="overflow-hidden rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]/60 transition-colors hover:bg-white"
                   >
+                    <EventBanner
+                      event={event}
+                      heightClass="h-24"
+                      roundedClass="rounded-none"
+                      showCategoryOverlay={false}
+                    />
+                    <div className="p-4">
                     <div className="flex items-start justify-between gap-2">
                       <div className="flex flex-wrap items-center gap-1.5">
                         <span
@@ -628,6 +636,7 @@ export default function EventCalendar({
                           Book Seats
                         </button>
                       )}
+                    </div>
                     </div>
                   </article>
                 );

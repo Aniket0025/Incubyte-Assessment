@@ -19,7 +19,7 @@ class BookingRepository {
    */
   async findByUser(userId) {
     return Booking.find({ user: userId })
-      .populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable')
+      .populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable bannerImage')
       .sort({ bookedAt: -1 });
   }
 
@@ -31,7 +31,7 @@ class BookingRepository {
   async findById(bookingId) {
     return Booking.findById(bookingId).populate(
       'event',
-      'eventCode name venue category dateTime ticketPrice seatsAvailable'
+      'eventCode name venue category dateTime ticketPrice seatsAvailable bannerImage'
     );
   }
 

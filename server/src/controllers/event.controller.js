@@ -5,6 +5,7 @@ const ReviewRepository = require('../repositories/review.repository');
 const WaitlistRepository = require('../repositories/waitlist.repository');
 const NotificationRepository = require('../repositories/notification.repository');
 const EventService = require('../services/event.service');
+const { uploadBannerToCloudinary } = require('../utils/cloudinary.util');
 
 const eventService = new EventService(
   new EventRepository(),
@@ -40,10 +41,16 @@ const deleteEvent = asyncHandler(async (req, res) => {
   res.status(200).json({ success: true, message: 'Event deleted successfully' });
 });
 
+const uploadEventBanner = asyncHandler(async (req, res) => {
+  const uploaded = await uploadBannerToCloudinary(req.body?.imageDataUrl);
+  res.status(200).json({ success: true, data: uploaded });
+});
+
 module.exports = {
   createEvent,
   getEvents,
   searchEvents,
   updateEvent,
   deleteEvent,
+  uploadEventBanner,
 };

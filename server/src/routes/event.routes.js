@@ -19,6 +19,11 @@ router.get('/search', eventController.searchEvents);
 router.get('/', eventController.getEvents);
 
 router.post(
+  '/upload-banner',
+  authorizeRoles('admin'),
+  eventController.uploadEventBanner
+);
+router.post(
   '/',
   authorizeRoles('admin'),
   validate(validateCreateEventBody),

@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import Modal from '../common/Modal';
 import StatusBadge from '../common/StatusBadge';
+import EventBanner from './EventBanner';
 import { formatCurrency, formatEventDate, isSoldOut } from '../../utils/formatters';
 import { buildSocialShareLinks } from '../../utils/share';
 
@@ -93,7 +94,14 @@ export default function ShareEventModal({ event, isOpen, onClose }) {
     >
       <div className="space-y-4">
         {/* Event Preview Card */}
-        <div className="rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] p-4">
+        <div className="overflow-hidden rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]">
+          <EventBanner
+            event={event}
+            heightClass="h-28"
+            roundedClass="rounded-none"
+            showCategoryOverlay={false}
+          />
+          <div className="p-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
             <span className="font-mono text-[11px] font-semibold uppercase tracking-wider text-[#C84B31]">
               {event.category} · {event.eventCode}
@@ -111,6 +119,7 @@ export default function ShareEventModal({ event, isOpen, onClose }) {
             <span className="font-mono font-semibold text-[#181615] tabular-nums">
               {formatCurrency(event.ticketPrice)} / seat
             </span>
+          </div>
           </div>
         </div>
 

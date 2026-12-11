@@ -1,5 +1,6 @@
 import { BellPlus, BellOff, Bookmark, Calendar, Heart, MapPin, Share2, Star, Ticket } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
+import EventBanner from './EventBanner';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
 export default function EventCard({
@@ -108,9 +109,16 @@ export default function EventCard({
   };
 
   return (
-    <article className="group relative flex flex-col justify-between rounded-xl border border-[#E5DDD0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFC3B0] hover:shadow-md">
-      <div className="p-5">
-        <div className="flex items-center justify-between gap-2">
+    <article className="group relative flex flex-col justify-between overflow-hidden rounded-xl border border-[#E5DDD0] bg-white transition-all duration-200 hover:-translate-y-0.5 hover:border-[#CFC3B0] hover:shadow-md">
+      <div>
+        <EventBanner
+          event={event}
+          heightClass="h-36 sm:h-40"
+          roundedClass="rounded-t-xl"
+          showCategoryOverlay={false}
+        />
+        <div className="p-5">
+          <div className="flex items-center justify-between gap-2">
           <div className="flex items-center gap-2">
             <span className="rounded-md bg-[#F2EDE4] px-2.5 py-0.5 text-[11px] font-semibold uppercase tracking-[0.12em] text-[#5C554E]">
               {event.category}
@@ -212,6 +220,7 @@ export default function EventCard({
             )}
           </div>
         )}
+        </div>
       </div>
 
       {/* Tactile ticket-stub perforated divider */}
