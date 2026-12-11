@@ -14,13 +14,24 @@ if (nodeEnv !== 'test') {
   }
 }
 
+const parseAllowedOrigins = (rawUrl) => {
+  if (!rawUrl) return ['http://localhost:5173'];
+  return String(rawUrl)
+    .split(',')
+    .map((origin) => origin.trim().replace(/\/+$/, ''))
+    .filter(Boolean);
+};
+
+const clientUrls = parseAllowedOrigins(process.env.CLIENT_URL);
+
 module.exports = {
   port: Number(process.env.PORT) || 5000,
   nodeEnv,
   mongoUri: process.env.MONGO_URI || '',
   jwtSecret: process.env.JWT_SECRET || 'test-jwt-secret-key',
   jwtExpiresIn: process.env.JWT_EXPIRES_IN || '1d',
-  clientUrl: process.env.CLIENT_URL || 'http://localhost:5173',
+  clientUrl: clientUrls[0] || 'http://localhost:5173',
+  clientUrls,
   cloudinary: {
     cloudName: process.env.CLOUDINARY_CLOUD_NAME || '',
     apiKey: process.env.CLOUDINARY_API_KEY || '',

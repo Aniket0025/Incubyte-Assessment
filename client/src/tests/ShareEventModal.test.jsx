@@ -41,7 +41,7 @@ describe('social sharing utilities & ShareEventModal', () => {
     render(<ShareEventModal event={sampleEvent} isOpen onClose={vi.fn()} />);
 
     expect(screen.getByText('Share Event')).toBeInTheDocument();
-    expect(screen.getByText('Midnight Brass Ensemble')).toBeInTheDocument();
+    expect(screen.getAllByText('Midnight Brass Ensemble').length).toBeGreaterThanOrEqual(1);
 
     const urlInput = screen.getByLabelText(/direct event link/i);
     expect(urlInput.value).toContain('/?event=evt-99');

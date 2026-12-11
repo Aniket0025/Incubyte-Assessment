@@ -1,7 +1,9 @@
 const express = require('express');
 const authenticate = require('../middlewares/auth.middleware');
-const requireAdmin = require('../middlewares/role.middleware');
+const authorizeRoles = require('../middlewares/role.middleware');
 const validate = require('../middlewares/validate.middleware');
+
+const requireAdmin = authorizeRoles('admin');
 const {
   validateCreateCouponBody,
   validateUpdateCouponBody,

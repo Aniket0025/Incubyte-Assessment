@@ -1,0 +1,44 @@
+services:
+  - type: web
+    name: marquee-box-office-api
+    runtime: node
+    rootDir: server
+    plan: free
+    region: singapore
+    buildCommand: npm ci
+    startCommand: npm start
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: 10000
+      - key: MONGO_URI
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: JWT_EXPIRES_IN
+        value: 1d
+      - key: CLIENT_URL
+        sync: false
+      - key: CLOUDINARY_CLOUD_NAME
+        sync: false
+      - key: CLOUDINARY_API_KEY
+        sync: false
+      - key: CLOUDINARY_API_SECRET
+        sync: false
+      - key: CLOUDINARY_UPLOAD_FOLDER
+        value: marquee-events
+      - key: SEED_ADMIN_NAME
+        value: Box Office Admin
+      - key: SEED_ADMIN_EMAIL
+        value: admin@boxoffice.local
+      - key: SEED_ADMIN_PASSWORD
+        sync: false
+      - key: SEED_USER_NAME
+        value: Aniket
+      - key: SEED_USER_EMAIL
+        value: aniket@boxoffice.local
+      - key: SEED_USER_PASSWORD
+        sync: false

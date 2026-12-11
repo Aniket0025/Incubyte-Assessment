@@ -22,7 +22,7 @@ describe('EventCard', () => {
     render(<EventCard event={baseEvent} onBook={onBook} />);
 
     expect(screen.getByText('CON-2026-01')).toBeInTheDocument();
-    expect(screen.getByText('Midnight Brass Ensemble')).toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Midnight Brass Ensemble' })).toBeInTheDocument();
     expect(screen.getByText('40 seats open')).toBeInTheDocument();
 
     const bookBtn = screen.getByRole('button', { name: /book/i });

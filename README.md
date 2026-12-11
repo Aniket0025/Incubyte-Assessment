@@ -137,6 +137,17 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 
 ---
 
+## Deployment & CI/CD (Render + Vercel + GitHub Actions)
+
+- **Backend (Render)**: [`render.yaml`](./render.yaml) configures the `server/` Node service, `/api/health` check, and environment variables.
+- **Frontend (Vercel)**: [`client/vercel.json`](./client/vercel.json) configures Vite build settings, SPA fallback rewrites, asset caching, and security/camera headers.
+- **CI/CD Workflows**:
+  - [`.github/workflows/ci.yml`](./.github/workflows/ci.yml) — Runs backend Jest tests + syntax checks and frontend `oxlint`, Vitest suite, and production `vite build` on every push/PR to `main`.
+  - [`.github/workflows/deploy.yml`](./.github/workflows/deploy.yml) — Triggers automated Render & Vercel production deployments after verification passes on `main`.
+- See [`DEPLOYMENT.md`](./DEPLOYMENT.md) for exact environment variable lists and GitHub Secrets setup.
+
+---
+
 ## Test Report
 
 ### Backend Suite (`cd server && npm run test:coverage`)

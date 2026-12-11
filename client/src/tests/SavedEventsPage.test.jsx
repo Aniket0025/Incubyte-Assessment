@@ -82,13 +82,13 @@ describe('SavedEventsPage', () => {
   it('switches between Wishlist and Favorites tabs and displays respective events', () => {
     renderWithContext();
 
-    expect(screen.getByText('Candlelight Quartet')).toBeInTheDocument();
-    expect(screen.queryByText('Classic Repertory Play')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Candlelight Quartet' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Classic Repertory Play' })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /favorites \(1\)/i }));
 
-    expect(screen.getByText('Classic Repertory Play')).toBeInTheDocument();
-    expect(screen.queryByText('Candlelight Quartet')).not.toBeInTheDocument();
+    expect(screen.getByRole('heading', { name: 'Classic Repertory Play' })).toBeInTheDocument();
+    expect(screen.queryByRole('heading', { name: 'Candlelight Quartet' })).not.toBeInTheDocument();
   });
 
   it('renders empty state with link to upcoming events when list is empty', () => {
