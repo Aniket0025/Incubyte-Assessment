@@ -120,19 +120,8 @@ export default function EventCard({
             </span>
           </div>
 
-          {(onToggleFavorite || onToggleWishlist || onShare) && (
+          {(onToggleFavorite || onToggleWishlist) && (
             <div className="flex items-center gap-1.5">
-              {onShare && (
-                <button
-                  type="button"
-                  onClick={() => onShare(event)}
-                  aria-label={`Share ${event.name}`}
-                  title="Share event"
-                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5DDD0] bg-[#FAF7F2] text-[#5C554E] transition-colors hover:border-[#C84B31]/40 hover:text-[#C84B31]"
-                >
-                  <Share2 className="h-3.5 w-3.5" />
-                </button>
-              )}
               {onToggleWishlist && (
                 <button
                   type="button"
@@ -186,27 +175,41 @@ export default function EventCard({
           </div>
         </div>
 
-        {onOpenReviews && (
-          <div className="mt-3.5">
-            <button
-              type="button"
-              onClick={() => onOpenReviews(event)}
-              className="inline-flex items-center gap-1.5 rounded-md border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 py-1 text-xs font-medium text-[#5C554E] transition-colors hover:border-[#B87314]/50 hover:text-[#181615]"
-            >
-              <Star
-                className={`h-3.5 w-3.5 ${
-                  reviewCount > 0 ? 'fill-[#B87314] text-[#B87314]' : 'text-[#8C837A]'
-                }`}
-              />
-              {reviewCount > 0 ? (
-                <span className="font-mono tabular-nums">
-                  {averageRating.toFixed(1)} ({reviewCount}{' '}
-                  {reviewCount === 1 ? 'review' : 'reviews'})
-                </span>
-              ) : (
-                <span>Rate &amp; Review</span>
-              )}
-            </button>
+        {(onOpenReviews || onShare) && (
+          <div className="mt-3.5 flex flex-wrap items-center gap-2">
+            {onOpenReviews && (
+              <button
+                type="button"
+                onClick={() => onOpenReviews(event)}
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 py-1 text-xs font-medium text-[#5C554E] transition-colors hover:border-[#B87314]/50 hover:text-[#181615]"
+              >
+                <Star
+                  className={`h-3.5 w-3.5 ${
+                    reviewCount > 0 ? 'fill-[#B87314] text-[#B87314]' : 'text-[#8C837A]'
+                  }`}
+                />
+                {reviewCount > 0 ? (
+                  <span className="font-mono tabular-nums">
+                    {averageRating.toFixed(1)} ({reviewCount}{' '}
+                    {reviewCount === 1 ? 'review' : 'reviews'})
+                  </span>
+                ) : (
+                  <span>Rate &amp; Review</span>
+                )}
+              </button>
+            )}
+            {onShare && (
+              <button
+                type="button"
+                onClick={() => onShare(event)}
+                aria-label={`Share ${event.name}`}
+                title="Share event"
+                className="inline-flex items-center gap-1.5 rounded-md border border-[#E5DDD0] bg-[#FAF7F2] px-2.5 py-1 text-xs font-medium text-[#5C554E] transition-colors hover:border-[#C84B31]/50 hover:text-[#C84B31]"
+              >
+                <Share2 className="h-3.5 w-3.5" />
+                <span>Share</span>
+              </button>
+            )}
           </div>
         )}
       </div>
