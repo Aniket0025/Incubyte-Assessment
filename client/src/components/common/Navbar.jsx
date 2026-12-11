@@ -1,15 +1,18 @@
 import { useState } from 'react';
-import { Link, NavLink, useNavigate } from 'react-router-dom';
+import { Link, useLocation, useNavigate } from 'react-router-dom';
 import {
+  BarChart3,
   CalendarDays,
+  CalendarRange,
   Clock,
   Compass,
   Heart,
   LogOut,
   Menu,
   Moon,
-  ShieldCheck,
+  QrCode,
   Sun,
+  Tag,
   Ticket,
   X,
 } from 'lucide-react';
@@ -32,6 +35,7 @@ export default function Navbar() {
   const { wishlist, favorites } = usePreferences();
   const { waitlist } = useWaitlist();
   const navigate = useNavigate();
+  const location = useLocation();
   const [mobileOpen, setMobileOpen] = useState(false);
 
   const renderThemeToggle = () => (
@@ -48,6 +52,7 @@ export default function Navbar() {
 
   const savedCount = new Set([...wishlist.map((e) => e._id), ...favorites.map((e) => e._id)]).size;
   const initials = getInitials(user?.name);
+  const currentTab = new URLSearchParams(location.search).get('tab') || 'analytics';
 
   const handleLogout = () => {
     logout();
@@ -55,13 +60,19 @@ export default function Navbar() {
     navigate('/login');
   };
 
-  const navItems = [
-    { to: '/', label: 'Events', icon: Compass, end: true },
-    { to: '/calendar', label: 'Calendar', icon: CalendarDays },
+  const patronItems = [
+    { to: '/', label: 'Events', icon: Compass, active: location.pathname === '/' },
+    {
+      to: '/calendar',
+      label: 'Calendar',
+      icon: CalendarDays,
+      active: location.pathname === '/calendar',
+    },
     {
       to: '/saved',
       label: 'Saved',
       icon: Heart,
+      active: location.pathname === '/saved',
       badge: savedCount > 0 ? savedCount : null,
       badgeTone: 'stone',
     },
@@ -69,23 +80,63 @@ export default function Navbar() {
       to: '/waitlist',
       label: 'Waitlist',
       icon: Clock,
+      active: location.pathname === '/waitlist',
       badge: waitlist.length > 0 ? waitlist.length : null,
       badgeTone: 'amber',
     },
-    { to: '/bookings', label: 'Bookings', icon: Ticket },
-    ...(isAdmin ? [{ to: '/admin', label: 'Admin', icon: ShieldCheck }] : []),
+    {
+      to: '/bookings',
+      label: 'Bookings',
+      icon: Ticket,
+      active: location.pathname === '/bookings',
+    },
   ];
 
-  const desktopPillClass = ({ isActive }) =>
+  const adminItems = [
+    {
+      to: '/admin',
+      label: 'Analytics',
+      icon: BarChart3,
+      active: location.pathname === '/admin' && currentTab === 'analytics',
+    },
+    {
+      to: '/admin?tab=inventory',
+      label: 'Inventory',
+      icon: CalendarRange,
+      active: location.pathname === '/admin' && currentTab === 'inventory',
+    },
+    {
+      to: '/admin?tab=verifier',
+      label: 'QR Verifier',
+      icon: QrCode,
+      active: location.pathname === '/admin' && currentTab === 'verifier',
+    },
+    {
+      to: '/admin?tab=coupons',
+      label: 'Coupons',
+      icon: Tag,
+      active: location.pathname === '/admin' && currentTab === 'coupons',
+    },
+    {
+      to: '/',
+      label: 'Live Site',
+      icon: Compass,
+      active: location.pathname === '/' || location.pathname === '/calendar',
+    },
+  ];
+
+  const navItems = isAdmin ? adminItems : patronItems;
+
+  const desktopPillClass = (active) =>
     `inline-flex items-center gap-1.5 whitespace-nowrap rounded-full px-3.5 py-1.5 text-xs font-semibold transition-all ${
-      isActive
+      active
         ? 'bg-[#181615] text-[#FAF7F2] shadow-xs'
         : 'text-[#5C554E] hover:bg-white/80 hover:text-[#181615]'
     }`;
 
-  const mobileLinkClass = ({ isActive }) =>
+  const mobileLinkClass = (active) =>
     `flex items-center justify-between rounded-xl px-3.5 py-2.5 text-sm font-semibold transition-colors ${
-      isActive
+      active
         ? 'bg-[#181615] text-[#FAF7F2]'
         : 'text-[#5C554E] hover:bg-[#F2EDE4] hover:text-[#181615]'
     }`;
@@ -95,7 +146,7 @@ export default function Navbar() {
       <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
         {/* Brand */}
         <Link
-          to="/"
+          to={isAuthenticated && isAdmin ? '/admin' : '/'}
           onClick={() => setMobileOpen(false)}
           className="group flex shrink-0 items-center gap-2.5"
         >
@@ -107,7 +158,7 @@ export default function Navbar() {
               Marquee
             </span>
             <span className="font-mono block text-[10px] uppercase tracking-[0.2em] text-[#5C554E]">
-              Box Office
+              {isAuthenticated && isAdmin ? 'Admin Studio' : 'Box Office'}
             </span>
           </div>
         </Link>
@@ -122,27 +173,27 @@ export default function Navbar() {
               {navItems.map((item) => {
                 const Icon = item.icon;
                 return (
-                  <NavLink key={item.to} to={item.to} end={item.end} className={desktopPillClass}>
-                    {({ isActive }) => (
-                      <>
-                        <Icon className="h-3.5 w-3.5 shrink-0" />
-                        <span>{item.label}</span>
-                        {item.badge !== null && item.badge !== undefined && (
-                          <span
-                            className={`font-mono rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
-                              isActive
-                                ? 'bg-[#C84B31] text-white'
-                                : item.badgeTone === 'amber'
-                                  ? 'bg-[#B87314]/15 text-[#965B0A]'
-                                  : 'bg-white text-[#181615]'
-                            }`}
-                          >
-                            {item.badge}
-                          </span>
-                        )}
-                      </>
+                  <Link
+                    key={item.to}
+                    to={item.to}
+                    className={desktopPillClass(item.active)}
+                  >
+                    <Icon className="h-3.5 w-3.5 shrink-0" />
+                    <span>{item.label}</span>
+                    {item.badge !== null && item.badge !== undefined && (
+                      <span
+                        className={`font-mono rounded-full px-1.5 py-0.5 text-[10px] font-semibold leading-none tabular-nums ${
+                          item.active
+                            ? 'bg-[#C84B31] text-white'
+                            : item.badgeTone === 'amber'
+                              ? 'bg-[#B87314]/15 text-[#965B0A]'
+                              : 'bg-white text-[#181615]'
+                        }`}
+                      >
+                        {item.badge}
+                      </span>
                     )}
-                  </NavLink>
+                  </Link>
                 );
               })}
             </nav>
@@ -150,7 +201,7 @@ export default function Navbar() {
             {/* Right Desktop Account & Utility Controls */}
             <div className="hidden shrink-0 items-center gap-2 lg:flex">
               {renderThemeToggle()}
-              <NotificationBell />
+              {!isAdmin && <NotificationBell />}
 
               <div
                 title={user?.name}
@@ -180,7 +231,7 @@ export default function Navbar() {
             {/* Mobile & Tablet Menu Trigger */}
             <div className="flex items-center gap-2 lg:hidden">
               {renderThemeToggle()}
-              <NotificationBell />
+              {!isAdmin && <NotificationBell />}
               <button
                 type="button"
                 onClick={() => setMobileOpen((prev) => !prev)}
@@ -218,11 +269,10 @@ export default function Navbar() {
             {navItems.map((item) => {
               const Icon = item.icon;
               return (
-                <NavLink
+                <Link
                   key={item.to}
                   to={item.to}
-                  end={item.end}
-                  className={mobileLinkClass}
+                  className={mobileLinkClass(item.active)}
                   onClick={() => setMobileOpen(false)}
                 >
                   <span className="inline-flex items-center gap-2.5">
@@ -234,7 +284,7 @@ export default function Navbar() {
                       {item.badge}
                     </span>
                   )}
-                </NavLink>
+                </Link>
               );
             })}
           </nav>

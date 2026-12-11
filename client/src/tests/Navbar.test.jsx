@@ -30,7 +30,7 @@ describe('Navbar', () => {
     });
   });
 
-  it('renders clean pill navigation, badges, user initials chip, and hides Admin for standard users', () => {
+  it('renders patron navigation and hides admin links for standard users', () => {
     useAuth.mockReturnValue({
       isAuthenticated: true,
       isAdmin: false,
@@ -49,13 +49,14 @@ describe('Navbar', () => {
     expect(screen.getByRole('link', { name: /saved/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /waitlist/i })).toBeInTheDocument();
     expect(screen.getByRole('link', { name: /bookings/i })).toBeInTheDocument();
-    expect(screen.queryByRole('link', { name: /admin/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /analytics/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /inventory/i })).not.toBeInTheDocument();
 
     expect(screen.getByText('AY')).toBeInTheDocument();
     expect(screen.getByText('Aniket Audumbar Yadav')).toBeInTheDocument();
   });
 
-  it('shows Admin link for admins and opens mobile navigation drawer on toggle', () => {
+  it('renders admin-only operations navigation and hides patron Saved/Waitlist/Bookings clutter for admins', () => {
     const logout = vi.fn();
     useAuth.mockReturnValue({
       isAuthenticated: true,
@@ -65,12 +66,21 @@ describe('Navbar', () => {
     });
 
     render(
-      <MemoryRouter initialEntries={['/']}>
+      <MemoryRouter initialEntries={['/admin']}>
         <Navbar />
       </MemoryRouter>
     );
 
-    expect(screen.getByRole('link', { name: /admin/i })).toBeInTheDocument();
+    expect(screen.getByText('Admin Studio')).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /analytics/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /inventory/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /qr verifier/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /coupons/i })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: /live site/i })).toBeInTheDocument();
+
+    expect(screen.queryByRole('link', { name: /^saved/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^waitlist/i })).not.toBeInTheDocument();
+    expect(screen.queryByRole('link', { name: /^bookings/i })).not.toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /toggle navigation/i }));
     expect(screen.getByRole('navigation', { name: /mobile navigation/i })).toBeInTheDocument();

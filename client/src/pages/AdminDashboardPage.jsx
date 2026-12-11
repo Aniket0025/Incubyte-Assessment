@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'react-router-dom';
 import { Plus, BarChart3, CalendarRange, QrCode, Search, Tag } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { analyticsApi } from '../api/analyticsApi';
@@ -15,9 +16,16 @@ import TicketVerifierPanel from '../components/admin/TicketVerifierPanel';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
 
+const VALID_TABS = new Set(['analytics', 'inventory', 'verifier', 'coupons']);
+
 export default function AdminDashboardPage() {
   const { refreshWaitlistAndNotifications } = useWaitlist();
-  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'inventory' | 'verifier'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const tabParam = searchParams.get('tab');
+  const activeTab = VALID_TABS.has(tabParam) ? tabParam : 'analytics';
+  const setActiveTab = (tab) => {
+    setSearchParams(tab === 'analytics' ? {} : { tab });
+  };
 
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
