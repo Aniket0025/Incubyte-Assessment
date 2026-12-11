@@ -4,9 +4,11 @@ import { eventApi } from '../api/eventApi';
 import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { usePreferences } from '../hooks/usePreferences';
+import { useWaitlist } from '../hooks/useWaitlist';
 import EventSearchFilter from '../components/events/EventSearchFilter';
 import EventList from '../components/events/EventList';
 import BookTicketModal from '../components/events/BookTicketModal';
+import JoinWaitlistModal from '../components/waitlist/JoinWaitlistModal';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Toast from '../components/common/Toast';
 
@@ -28,6 +30,9 @@ export default function HomePage() {
   const [savedView, setSavedView] = useState('all'); // 'all' | 'wishlist' | 'favorites'
 
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [waitlistTarget, setWaitlistTarget] = useState(null);
+  const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
+  const [waitlistError, setWaitlistError] = useState('');
   const [reviewTarget, setReviewTarget] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
@@ -41,6 +46,13 @@ export default function HomePage() {
     decrementSavedEventSeats,
     updateSavedEventRating,
   } = usePreferences();
+
+  const {
+    waitlistByEventId,
+    joinWaitlist,
+    leaveWaitlist,
+    refreshWaitlistAndNotifications,
+  } = useWaitlist();
 
   const fetchUpcoming = useCallback(async () => {
     setLoading(true);
@@ -118,6 +130,7 @@ export default function HomePage() {
         )
       );
       decrementSavedEventSeats(eventId, tickets);
+      await refreshWaitlistAndNotifications();
       setSelectedEvent(null);
       setToast({
         type: 'success',
@@ -127,6 +140,35 @@ export default function HomePage() {
       setBookingError(extractErrorMessage(error, 'Could not complete booking'));
     } finally {
       setBookingSubmitting(false);
+    }
+  };
+
+  const handleConfirmWaitlist = async (eventId, ticketsRequested) => {
+    setWaitlistError('');
+    setWaitlistSubmitting(true);
+    try {
+      const data = await joinWaitlist(eventId, ticketsRequested);
+      setWaitlistTarget(null);
+      setToast({
+        type: 'success',
+        message: `Joined waitlist at queue #${data.position}. We will alert you when seats open!`,
+      });
+    } catch (error) {
+      setWaitlistError(extractErrorMessage(error, 'Could not join waitlist'));
+    } finally {
+      setWaitlistSubmitting(false);
+    }
+  };
+
+  const handleLeaveWaitlist = async (event) => {
+    try {
+      await leaveWaitlist(event._id);
+      setToast({
+        type: 'success',
+        message: `Removed from waitlist for "${event.name}".`,
+      });
+    } catch (error) {
+      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not leave waitlist') });
     }
   };
 
@@ -212,9 +254,15 @@ export default function HomePage() {
         loading={loading}
         favoriteIds={favoriteIds}
         wishlistIds={wishlistIds}
+        waitlistByEventId={waitlistByEventId}
         onToggleFavorite={handleToggleFavorite}
         onToggleWishlist={handleToggleWishlist}
         onOpenReviews={setReviewTarget}
+        onJoinWaitlist={(event) => {
+          setWaitlistError('');
+          setWaitlistTarget(event);
+        }}
+        onLeaveWaitlist={handleLeaveWaitlist}
         onBook={(event) => {
           setBookingError('');
           setSelectedEvent(event);
@@ -229,6 +277,16 @@ export default function HomePage() {
         onConfirm={handleConfirmBooking}
         isSubmitting={bookingSubmitting}
         error={bookingError}
+      />
+
+      <JoinWaitlistModal
+        key={waitlistTarget?._id || 'waitlist-closed'}
+        event={waitlistTarget}
+        isOpen={Boolean(waitlistTarget)}
+        onClose={() => setWaitlistTarget(null)}
+        onConfirm={handleConfirmWaitlist}
+        isSubmitting={waitlistSubmitting}
+        error={waitlistError}
       />
 
       <EventReviewsModal

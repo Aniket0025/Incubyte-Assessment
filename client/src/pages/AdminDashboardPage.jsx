@@ -2,13 +2,16 @@ import { useCallback, useEffect, useState } from 'react';
 import { Plus } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import { useWaitlist } from '../hooks/useWaitlist';
 import AdminEventTable from '../components/admin/AdminEventTable';
 import EventFormModal from '../components/admin/EventFormModal';
 import AddSeatsModal from '../components/admin/AddSeatsModal';
+import EventWaitlistModal from '../components/admin/EventWaitlistModal';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
 
 export default function AdminDashboardPage() {
+  const { refreshWaitlistAndNotifications } = useWaitlist();
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
 
@@ -20,6 +23,7 @@ export default function AdminDashboardPage() {
   const [seatsTarget, setSeatsTarget] = useState(null);
   const [seatsSubmitting, setSeatsSubmitting] = useState(false);
   const [seatsError, setSeatsError] = useState('');
+  const [waitlistTarget, setWaitlistTarget] = useState(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
@@ -70,8 +74,12 @@ export default function AdminDashboardPage() {
     try {
       const updated = await eventApi.addSeats(eventId, seats);
       setEvents((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
+      await refreshWaitlistAndNotifications();
       setSeatsTarget(null);
-      setToast({ type: 'success', message: `Added ${seats} seats to ${updated.eventCode}.` });
+      setToast({
+        type: 'success',
+        message: `Added ${seats} seats to ${updated.eventCode}. Eligible waitlisted patrons have been notified.`,
+      });
     } catch (error) {
       setSeatsError(extractErrorMessage(error, 'Failed to add seats'));
     } finally {
@@ -167,6 +175,7 @@ export default function AdminDashboardPage() {
             setSeatsError('');
             setSeatsTarget(event);
           }}
+          onViewWaitlist={setWaitlistTarget}
           onDelete={setDeleteTarget}
         />
       )}
@@ -189,6 +198,13 @@ export default function AdminDashboardPage() {
         onConfirm={handleAddSeats}
         isSubmitting={seatsSubmitting}
         error={seatsError}
+      />
+
+      <EventWaitlistModal
+        key={waitlistTarget?._id || 'admin-wl-closed'}
+        event={waitlistTarget}
+        isOpen={Boolean(waitlistTarget)}
+        onClose={() => setWaitlistTarget(null)}
       />
 
       <Modal

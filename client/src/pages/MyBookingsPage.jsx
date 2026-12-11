@@ -1,12 +1,14 @@
 import { useCallback, useEffect, useState } from 'react';
 import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import { useWaitlist } from '../hooks/useWaitlist';
 import BookingList from '../components/bookings/BookingList';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
 
 export default function MyBookingsPage() {
+  const { refreshWaitlistAndNotifications } = useWaitlist();
   const [bookings, setBookings] = useState([]);
   const [loading, setLoading] = useState(true);
   const [confirmTarget, setConfirmTarget] = useState(null);
@@ -36,6 +38,7 @@ export default function MyBookingsPage() {
     try {
       const updated = await bookingApi.cancelBooking(confirmTarget._id);
       setBookings((prev) => prev.map((b) => (b._id === updated._id ? updated : b)));
+      await refreshWaitlistAndNotifications();
       setConfirmTarget(null);
       setToast({
         type: 'success',

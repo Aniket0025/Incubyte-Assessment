@@ -88,4 +88,37 @@ describe('EventCard', () => {
     fireEvent.click(reviewBtn);
     expect(onOpenReviews).toHaveBeenCalled();
   });
+
+  it('shows Join Waitlist and Leave Waitlist actions when event is sold out and waitlist handlers are provided', () => {
+    const onJoinWaitlist = vi.fn();
+    const onLeaveWaitlist = vi.fn();
+
+    const { rerender } = render(
+      <EventCard
+        event={{ ...baseEvent, seatsAvailable: 0 }}
+        onBook={vi.fn()}
+        onJoinWaitlist={onJoinWaitlist}
+        onLeaveWaitlist={onLeaveWaitlist}
+      />
+    );
+
+    const joinBtn = screen.getByRole('button', { name: /join waitlist/i });
+    fireEvent.click(joinBtn);
+    expect(onJoinWaitlist).toHaveBeenCalledWith({ ...baseEvent, seatsAvailable: 0 });
+
+    rerender(
+      <EventCard
+        event={{ ...baseEvent, seatsAvailable: 0 }}
+        onBook={vi.fn()}
+        onJoinWaitlist={onJoinWaitlist}
+        onLeaveWaitlist={onLeaveWaitlist}
+        waitlistEntry={{ _id: 'wl-1', position: 2, status: 'waiting' }}
+      />
+    );
+
+    expect(screen.getByText('Waitlist #2')).toBeInTheDocument();
+    const leaveBtn = screen.getByRole('button', { name: /leave waitlist/i });
+    fireEvent.click(leaveBtn);
+    expect(onLeaveWaitlist).toHaveBeenCalled();
+  });
 });

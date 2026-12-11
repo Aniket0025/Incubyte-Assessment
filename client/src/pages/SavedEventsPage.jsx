@@ -4,8 +4,10 @@ import { Bookmark, Heart } from 'lucide-react';
 import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { usePreferences } from '../hooks/usePreferences';
+import { useWaitlist } from '../hooks/useWaitlist';
 import EventList from '../components/events/EventList';
 import BookTicketModal from '../components/events/BookTicketModal';
+import JoinWaitlistModal from '../components/waitlist/JoinWaitlistModal';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Toast from '../components/common/Toast';
 
@@ -22,8 +24,18 @@ export default function SavedEventsPage() {
     updateSavedEventRating,
   } = usePreferences();
 
+  const {
+    waitlistByEventId,
+    joinWaitlist,
+    leaveWaitlist,
+    refreshWaitlistAndNotifications,
+  } = useWaitlist();
+
   const [activeTab, setActiveTab] = useState('wishlist');
   const [selectedEvent, setSelectedEvent] = useState(null);
+  const [waitlistTarget, setWaitlistTarget] = useState(null);
+  const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
+  const [waitlistError, setWaitlistError] = useState('');
   const [reviewTarget, setReviewTarget] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
@@ -63,6 +75,7 @@ export default function SavedEventsPage() {
     try {
       await bookingApi.bookTickets(eventId, tickets);
       decrementSavedEventSeats(eventId, tickets);
+      await refreshWaitlistAndNotifications();
       setSelectedEvent(null);
       setToast({
         type: 'success',
@@ -72,6 +85,35 @@ export default function SavedEventsPage() {
       setBookingError(extractErrorMessage(error, 'Could not complete booking'));
     } finally {
       setBookingSubmitting(false);
+    }
+  };
+
+  const handleConfirmWaitlist = async (eventId, ticketsRequested) => {
+    setWaitlistError('');
+    setWaitlistSubmitting(true);
+    try {
+      const data = await joinWaitlist(eventId, ticketsRequested);
+      setWaitlistTarget(null);
+      setToast({
+        type: 'success',
+        message: `Joined waitlist at queue #${data.position}.`,
+      });
+    } catch (error) {
+      setWaitlistError(extractErrorMessage(error, 'Could not join waitlist'));
+    } finally {
+      setWaitlistSubmitting(false);
+    }
+  };
+
+  const handleLeaveWaitlist = async (event) => {
+    try {
+      await leaveWaitlist(event._id);
+      setToast({
+        type: 'success',
+        message: `Removed from waitlist for "${event.name}".`,
+      });
+    } catch (error) {
+      setToast({ type: 'error', message: extractErrorMessage(error, 'Could not leave waitlist') });
     }
   };
 
@@ -126,9 +168,15 @@ export default function SavedEventsPage() {
         loading={loading}
         favoriteIds={favoriteIds}
         wishlistIds={wishlistIds}
+        waitlistByEventId={waitlistByEventId}
         onToggleFavorite={handleToggleFavorite}
         onToggleWishlist={handleToggleWishlist}
         onOpenReviews={setReviewTarget}
+        onJoinWaitlist={(event) => {
+          setWaitlistError('');
+          setWaitlistTarget(event);
+        }}
+        onLeaveWaitlist={handleLeaveWaitlist}
         onBook={(event) => {
           setBookingError('');
           setSelectedEvent(event);
@@ -159,6 +207,16 @@ export default function SavedEventsPage() {
         onConfirm={handleConfirmBooking}
         isSubmitting={bookingSubmitting}
         error={bookingError}
+      />
+
+      <JoinWaitlistModal
+        key={waitlistTarget?._id || 'waitlist-closed'}
+        event={waitlistTarget}
+        isOpen={Boolean(waitlistTarget)}
+        onClose={() => setWaitlistTarget(null)}
+        onConfirm={handleConfirmWaitlist}
+        isSubmitting={waitlistSubmitting}
+        error={waitlistError}
       />
 
       <EventReviewsModal

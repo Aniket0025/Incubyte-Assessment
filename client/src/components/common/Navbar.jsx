@@ -1,12 +1,15 @@
 import { useState } from 'react';
 import { Link, NavLink, useNavigate } from 'react-router-dom';
-import { Ticket, LogOut, ShieldCheck, Calendar, Heart, Menu, X } from 'lucide-react';
+import { Ticket, LogOut, ShieldCheck, Calendar, Heart, Clock, Menu, X } from 'lucide-react';
 import { useAuth } from '../../hooks/useAuth';
 import { usePreferences } from '../../hooks/usePreferences';
+import { useWaitlist } from '../../hooks/useWaitlist';
+import NotificationBell from '../waitlist/NotificationBell';
 
 export default function Navbar() {
   const { isAuthenticated, isAdmin, user, logout } = useAuth();
   const { wishlist, favorites } = usePreferences();
+  const { waitlist } = useWaitlist();
   const navigate = useNavigate();
   const [mobileOpen, setMobileOpen] = useState(false);
 
@@ -42,7 +45,7 @@ export default function Navbar() {
 
         {isAuthenticated ? (
           <>
-            <nav className="hidden items-center gap-7 md:flex">
+            <nav className="hidden items-center gap-6 md:flex">
               <NavLink to="/" end className={navLinkClass}>
                 <Calendar className="h-4 w-4" />
                 Upcoming Events
@@ -53,6 +56,15 @@ export default function Navbar() {
                 {savedCount > 0 && (
                   <span className="font-mono rounded-full bg-[#F2EDE4] px-1.5 py-0.5 text-[10px] font-semibold text-[#181615] tabular-nums">
                     {savedCount}
+                  </span>
+                )}
+              </NavLink>
+              <NavLink to="/waitlist" className={navLinkClass}>
+                <Clock className="h-4 w-4" />
+                Waitlist
+                {waitlist.length > 0 && (
+                  <span className="font-mono rounded-full bg-[#B87314]/15 px-1.5 py-0.5 text-[10px] font-semibold text-[#965B0A] tabular-nums">
+                    {waitlist.length}
                   </span>
                 )}
               </NavLink>
@@ -69,6 +81,7 @@ export default function Navbar() {
             </nav>
 
             <div className="hidden items-center gap-3 md:flex">
+              <NotificationBell />
               <div className="flex items-center gap-2 rounded-full border border-[#E5DDD0] bg-[#F2EDE4] px-3 py-1">
                 <span className="text-xs font-medium text-[#181615]">{user?.name}</span>
                 <span className="font-mono rounded bg-[#181615] px-1.5 py-0.5 text-[10px] uppercase tracking-wider text-[#FAF7F2]">
@@ -85,14 +98,17 @@ export default function Navbar() {
               </button>
             </div>
 
-            <button
-              type="button"
-              onClick={() => setMobileOpen((prev) => !prev)}
-              className="rounded-md border border-[#E5DDD0] p-2 text-[#181615] md:hidden"
-              aria-label="Toggle navigation"
-            >
-              {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
-            </button>
+            <div className="flex items-center gap-2 md:hidden">
+              <NotificationBell />
+              <button
+                type="button"
+                onClick={() => setMobileOpen((prev) => !prev)}
+                className="rounded-md border border-[#E5DDD0] p-2 text-[#181615]"
+                aria-label="Toggle navigation"
+              >
+                {mobileOpen ? <X className="h-5 w-5" /> : <Menu className="h-5 w-5" />}
+              </button>
+            </div>
           </>
         ) : (
           <div className="flex items-center gap-3">
@@ -120,6 +136,9 @@ export default function Navbar() {
             </NavLink>
             <NavLink to="/saved" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               Saved ({savedCount})
+            </NavLink>
+            <NavLink to="/waitlist" className={navLinkClass} onClick={() => setMobileOpen(false)}>
+              Waitlist ({waitlist.length})
             </NavLink>
             <NavLink to="/bookings" className={navLinkClass} onClick={() => setMobileOpen(false)}>
               My Bookings

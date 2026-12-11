@@ -1,4 +1,4 @@
-import { Bookmark, Calendar, Heart, MapPin, Star, Ticket } from 'lucide-react';
+import { BellPlus, BellOff, Bookmark, Calendar, Heart, MapPin, Star, Ticket } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
@@ -6,6 +6,9 @@ export default function EventCard({
   event,
   onBook,
   onOpenReviews,
+  onJoinWaitlist,
+  onLeaveWaitlist,
+  waitlistEntry = null,
   isFavorited = false,
   isWishlisted = false,
   onToggleFavorite,
@@ -19,7 +22,23 @@ export default function EventCard({
 
   const getAvailabilityBadge = () => {
     if (started) return <StatusBadge tone="stone">Event Started</StatusBadge>;
-    if (soldOut) return <StatusBadge tone="crimson">Sold Out</StatusBadge>;
+    if (soldOut) {
+      if (waitlistEntry) {
+        return (
+          <StatusBadge tone="amber" mono>
+            Waitlist #{waitlistEntry.position || 1}
+          </StatusBadge>
+        );
+      }
+      return <StatusBadge tone="crimson">Sold Out</StatusBadge>;
+    }
+    if (waitlistEntry?.status === 'notified') {
+      return (
+        <StatusBadge tone="pine" mono>
+          Seats Open ({event.seatsAvailable})
+        </StatusBadge>
+      );
+    }
     if (event.seatsAvailable <= 10) {
       return (
         <StatusBadge tone="amber" mono>
@@ -31,6 +50,59 @@ export default function EventCard({
       <StatusBadge tone="pine" mono>
         {event.seatsAvailable} seats open
       </StatusBadge>
+    );
+  };
+
+  const renderActionButton = () => {
+    if (started) {
+      return (
+        <button
+          type="button"
+          disabled
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#E5DDD0] px-4 py-2.5 text-sm font-semibold text-[#6E6A65] cursor-not-allowed"
+        >
+          <Ticket className="h-4 w-4" />
+          Closed
+        </button>
+      );
+    }
+
+    if (soldOut && waitlistEntry && onLeaveWaitlist) {
+      return (
+        <button
+          type="button"
+          onClick={() => onLeaveWaitlist(event)}
+          className="inline-flex items-center gap-1.5 rounded-lg border border-[#D8CEBE] bg-white px-3.5 py-2.5 text-xs font-semibold text-[#5C554E] transition-colors hover:border-[#9E2A2B]/40 hover:text-[#9E2A2B]"
+        >
+          <BellOff className="h-3.5 w-3.5" />
+          Leave Waitlist
+        </button>
+      );
+    }
+
+    if (soldOut && onJoinWaitlist) {
+      return (
+        <button
+          type="button"
+          onClick={() => onJoinWaitlist(event)}
+          className="inline-flex items-center gap-1.5 rounded-lg bg-[#181615] px-3.5 py-2.5 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#B87314]"
+        >
+          <BellPlus className="h-3.5 w-3.5" />
+          Join Waitlist
+        </button>
+      );
+    }
+
+    return (
+      <button
+        type="button"
+        disabled={disabled}
+        onClick={() => onBook(event)}
+        className="inline-flex items-center gap-1.5 rounded-lg bg-[#C84B31] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#A83B24] disabled:cursor-not-allowed disabled:bg-[#E5DDD0] disabled:text-[#6E6A65]"
+      >
+        <Ticket className="h-4 w-4" />
+        {soldOut ? 'Sold Out' : 'Book'}
+      </button>
     );
   };
 
@@ -145,15 +217,7 @@ export default function EventCard({
           <div className="mt-1.5">{getAvailabilityBadge()}</div>
         </div>
 
-        <button
-          type="button"
-          disabled={disabled}
-          onClick={() => onBook(event)}
-          className="inline-flex items-center gap-1.5 rounded-lg bg-[#C84B31] px-4 py-2.5 text-sm font-semibold text-white transition-colors hover:bg-[#A83B24] disabled:cursor-not-allowed disabled:bg-[#E5DDD0] disabled:text-[#6E6A65]"
-        >
-          <Ticket className="h-4 w-4" />
-          {started ? 'Closed' : soldOut ? 'Sold Out' : 'Book'}
-        </button>
+        {renderActionButton()}
       </div>
     </article>
   );

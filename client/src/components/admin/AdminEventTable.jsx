@@ -1,8 +1,8 @@
-import { Pencil, PlusCircle, Trash2 } from 'lucide-react';
+import { Pencil, PlusCircle, Trash2, Users } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
-export default function AdminEventTable({ events, onEdit, onAddSeats, onDelete }) {
+export default function AdminEventTable({ events, onEdit, onAddSeats, onViewWaitlist, onDelete }) {
   if (events.length === 0) {
     return (
       <div className="rounded-xl border border-dashed border-[#D8CEBE] bg-white px-6 py-12 text-center text-sm text-[#5C554E]">
@@ -62,6 +62,17 @@ export default function AdminEventTable({ events, onEdit, onAddSeats, onDelete }
                   </td>
                   <td className="px-4 py-3.5 text-right whitespace-nowrap">
                     <div className="inline-flex items-center gap-1.5">
+                      {onViewWaitlist && (
+                        <button
+                          type="button"
+                          onClick={() => onViewWaitlist(event)}
+                          className="inline-flex items-center gap-1 rounded-md border border-[#B87314]/35 px-2.5 py-1.5 text-xs font-semibold text-[#965B0A] hover:bg-[#B87314] hover:text-white"
+                          title="Inspect waitlist queue"
+                        >
+                          <Users className="h-3.5 w-3.5" />
+                          Queue
+                        </button>
+                      )}
                       <button
                         type="button"
                         onClick={() => onAddSeats(event)}

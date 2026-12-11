@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi } from 'vitest';
 import { AuthContext } from '../context/authContext';
 import { PreferencesContext } from '../context/preferenceContext';
+import { WaitlistContext } from '../context/waitlistContext';
 import SavedEventsPage from '../pages/SavedEventsPage';
 
 describe('SavedEventsPage', () => {
@@ -56,7 +57,22 @@ describe('SavedEventsPage', () => {
           }}
         >
           <PreferencesContext.Provider value={defaultValue}>
-            <SavedEventsPage />
+            <WaitlistContext.Provider
+              value={{
+                waitlist: [],
+                waitlistByEventId: new Map(),
+                notifications: [],
+                unreadCount: 0,
+                loading: false,
+                refreshWaitlistAndNotifications: vi.fn(),
+                joinWaitlist: vi.fn(),
+                leaveWaitlist: vi.fn(),
+                markNotificationRead: vi.fn(),
+                markAllNotificationsRead: vi.fn(),
+              }}
+            >
+              <SavedEventsPage />
+            </WaitlistContext.Provider>
           </PreferencesContext.Provider>
         </AuthContext.Provider>
       </MemoryRouter>

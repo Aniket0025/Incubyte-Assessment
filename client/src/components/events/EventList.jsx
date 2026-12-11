@@ -6,6 +6,9 @@ export default function EventList({
   loading,
   onBook,
   onOpenReviews,
+  onJoinWaitlist,
+  onLeaveWaitlist,
+  waitlistByEventId,
   favoriteIds,
   wishlistIds,
   onToggleFavorite,
@@ -51,6 +54,9 @@ export default function EventList({
           event={event}
           onBook={onBook}
           onOpenReviews={onOpenReviews}
+          onJoinWaitlist={onJoinWaitlist}
+          onLeaveWaitlist={onLeaveWaitlist}
+          waitlistEntry={waitlistByEventId ? waitlistByEventId.get(event._id) || null : null}
           isFavorited={favoriteIds ? favoriteIds.has(event._id) : false}
           isWishlisted={wishlistIds ? wishlistIds.has(event._id) : false}
           onToggleFavorite={onToggleFavorite}
