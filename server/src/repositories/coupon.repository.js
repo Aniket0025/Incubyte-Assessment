@@ -13,7 +13,8 @@ class CouponRepository {
   async findAll() {
     return Coupon.find()
       .populate('applicableEvents', 'eventCode name category')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
   }
 
   async findActivePublic(now = new Date()) {
@@ -25,7 +26,8 @@ class CouponRepository {
         'code description discountType discountValue maxDiscountAmount minOrderAmount minTickets applicableCategories applicableEvents expiresAt usageLimit usedCount perUserLimit'
       )
       .populate('applicableEvents', 'eventCode name category')
-      .sort({ createdAt: -1 });
+      .sort({ createdAt: -1 })
+      .lean();
   }
 
   async findByCode(code) {

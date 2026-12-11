@@ -1,5 +1,4 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
-import jsQR from 'jsqr';
 import { Camera, CameraOff, RotateCcw, AlertCircle } from 'lucide-react';
 
 export default function QrCameraScanner({ onDetected, isActive, onClose }) {
@@ -36,63 +35,67 @@ export default function QrCameraScanner({ onDetected, isActive, onClose }) {
 
     let cancelled = false;
 
-    const scanLoop = () => {
+    import('jsqr').then(({ default: jsQR }) => {
       if (cancelled) return;
-      const video = videoRef.current;
-      const canvas = canvasRef.current;
-      if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
-        canvas.width = video.videoWidth;
-        canvas.height = video.videoHeight;
-        const ctx = canvas.getContext('2d', { willReadFrequently: true });
-        if (ctx && canvas.width > 0 && canvas.height > 0) {
-          ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
-          const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
-          const result = jsQR(imageData.data, imageData.width, imageData.height, {
-            inversionAttempts: 'dontInvert',
-          });
-          if (result?.data) {
-            const now = Date.now();
-            const isSameRecent =
-              result.data === lastScanRef.current.code &&
-              now - lastScanRef.current.time < 2200;
-            if (!isSameRecent) {
-              lastScanRef.current = { code: result.data, time: now };
-              onDetected(result.data);
+
+      const scanLoop = () => {
+        if (cancelled) return;
+        const video = videoRef.current;
+        const canvas = canvasRef.current;
+        if (video && canvas && video.readyState === video.HAVE_ENOUGH_DATA) {
+          canvas.width = video.videoWidth;
+          canvas.height = video.videoHeight;
+          const ctx = canvas.getContext('2d', { willReadFrequently: true });
+          if (ctx && canvas.width > 0 && canvas.height > 0) {
+            ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+            const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+            const result = jsQR(imageData.data, imageData.width, imageData.height, {
+              inversionAttempts: 'dontInvert',
+            });
+            if (result?.data) {
+              const now = Date.now();
+              const isSameRecent =
+                result.data === lastScanRef.current.code &&
+                now - lastScanRef.current.time < 2200;
+              if (!isSameRecent) {
+                lastScanRef.current = { code: result.data, time: now };
+                onDetected(result.data);
+              }
             }
           }
         }
-      }
-      rafRef.current = requestAnimationFrame(scanLoop);
-    };
-
-    navigator.mediaDevices
-      .getUserMedia({
-        video: { facingMode: { ideal: facingMode }, width: { ideal: 720 }, height: { ideal: 540 } },
-        audio: false,
-      })
-      .then((stream) => {
-        if (cancelled) {
-          for (const track of stream.getTracks()) track.stop();
-          return;
-        }
-        streamRef.current = stream;
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-        setStreamState({ mode: facingMode, ready: true, error: '' });
         rafRef.current = requestAnimationFrame(scanLoop);
-      })
-      .catch(() => {
-        if (!cancelled) {
-          setStreamState({
-            mode: facingMode,
-            ready: false,
-            error:
-              'Camera permission denied or no webcam found. You can still upload a QR photo or enter pass codes manually.',
-          });
-        }
-      });
+      };
+
+      navigator.mediaDevices
+        .getUserMedia({
+          video: { facingMode: { ideal: facingMode }, width: { ideal: 720 }, height: { ideal: 540 } },
+          audio: false,
+        })
+        .then((stream) => {
+          if (cancelled) {
+            for (const track of stream.getTracks()) track.stop();
+            return;
+          }
+          streamRef.current = stream;
+          if (videoRef.current) {
+            videoRef.current.srcObject = stream;
+            videoRef.current.play().catch(() => {});
+          }
+          setStreamState({ mode: facingMode, ready: true, error: '' });
+          rafRef.current = requestAnimationFrame(scanLoop);
+        })
+        .catch(() => {
+          if (!cancelled) {
+            setStreamState({
+              mode: facingMode,
+              ready: false,
+              error:
+                'Camera permission denied or no webcam found. You can still upload a QR photo or enter pass codes manually.',
+            });
+          }
+        });
+    });
 
     return () => {
       cancelled = true;

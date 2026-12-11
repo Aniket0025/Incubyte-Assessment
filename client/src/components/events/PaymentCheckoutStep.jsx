@@ -251,7 +251,7 @@ export default function PaymentCheckoutStep({
               )}
             </div>
 
-            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+            <div className="space-y-1.5">
               {evaluatedOffers.slice(0, 4).map(({ coupon, eligible, reason, estimatedSavings, discountLabel }) => (
                 <button
                   key={coupon._id || coupon.code}
@@ -259,26 +259,30 @@ export default function PaymentCheckoutStep({
                   disabled={!eligible || couponApplying}
                   onClick={() => eligible && handleApplyCoupon(coupon.code)}
                   title={coupon.description || discountLabel}
-                  className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                  className={`flex w-full items-center justify-between gap-3 rounded-lg border px-3 py-2 text-left transition-colors ${
                     eligible
-                      ? 'border-[#C84B31]/35 bg-[#FFF7F5] hover:border-[#C84B31] hover:bg-[#FFF0EC]'
-                      : 'cursor-not-allowed border-[#E5DDD0] bg-[#FAF7F2] opacity-70'
+                      ? 'border-[#C84B31]/40 bg-[#FAF7F2] hover:border-[#C84B31] hover:bg-[#FFF5F2]'
+                      : 'cursor-not-allowed border-[#E5DDD0] bg-[#FAF7F2]/60 opacity-70'
                   }`}
                 >
-                  <div className="min-w-0">
-                    <span className="font-mono block text-[11px] font-bold text-[#181615]">
-                      {coupon.code}
-                    </span>
-                    <span className="block truncate text-[10px] text-[#5C554E]">
-                      {eligible ? discountLabel : reason}
-                    </span>
+                  <div className="min-w-0 flex-1">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <span className="font-mono rounded bg-[#181615] px-1.5 py-0.5 text-[10px] font-bold text-[#FAF7F2]">
+                        {coupon.code}
+                      </span>
+                      <span className="text-[11px] font-medium text-[#5C554E]">
+                        {eligible ? discountLabel : reason}
+                      </span>
+                    </div>
                   </div>
                   <span
-                    className={`shrink-0 font-mono text-[10px] font-bold tabular-nums ${
-                      eligible ? 'text-[#1E4D3B]' : 'text-[#8C837A]'
+                    className={`shrink-0 rounded-md px-2 py-0.5 font-mono text-[11px] font-bold tabular-nums ${
+                      eligible
+                        ? 'bg-[#EFF7F3] text-[#1E4D3B]'
+                        : 'bg-[#F2EDE4] text-[#8C837A]'
                     }`}
                   >
-                    {eligible ? `-₹${estimatedSavings}` : 'Locked'}
+                    {eligible ? `Save ₹${estimatedSavings}` : 'Locked'}
                   </span>
                 </button>
               ))}

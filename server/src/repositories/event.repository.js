@@ -37,7 +37,7 @@ class EventRepository {
    * @returns {Promise<object[]>}
    */
   async findUpcoming(now = new Date()) {
-    return Event.find({ dateTime: { $gt: now } }).sort({ dateTime: 1 });
+    return Event.find({ dateTime: { $gt: now } }).sort({ dateTime: 1 }).lean();
   }
 
   /**
@@ -45,7 +45,7 @@ class EventRepository {
    * @returns {Promise<object[]>}
    */
   async findAll() {
-    return Event.find().sort({ dateTime: -1 });
+    return Event.find().sort({ dateTime: -1 }).lean();
   }
 
   /**
@@ -95,7 +95,7 @@ class EventRepository {
       }
     }
 
-    return Event.find(query).sort({ dateTime: 1 });
+    return Event.find(query).sort({ dateTime: 1 }).lean();
   }
 
   /**

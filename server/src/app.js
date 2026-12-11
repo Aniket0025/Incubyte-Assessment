@@ -1,4 +1,5 @@
 const express = require('express');
+const compression = require('compression');
 const cors = require('cors');
 const helmet = require('helmet');
 const env = require('./config/env');
@@ -24,6 +25,7 @@ const isOriginAllowed = (origin) => {
 
 app.set('trust proxy', 1);
 app.use(helmet());
+app.use(compression({ threshold: 1024 }));
 app.use(
   cors({
     origin: (origin, callback) => {
