@@ -238,7 +238,7 @@ export default function PaymentCheckoutStep({
                 title={c.description || `Apply ${c.code}`}
               >
                 {c.code} &middot;{' '}
-                {c.discountType === 'percentage' ? `${c.discountValue}% off` : `$${c.discountValue} off`}
+                {c.discountType === 'percentage' ? `${c.discountValue}% off` : `₹${c.discountValue} off`}
               </button>
             ))}
           </div>

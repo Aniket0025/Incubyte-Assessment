@@ -269,7 +269,7 @@ export default function EventFormModal({
 
           <div className="sm:col-span-1">
             <label htmlFor="evt-price" className="block text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-              Price ($)
+              Price (&#8377;)
             </label>
             <input
               id="evt-price"

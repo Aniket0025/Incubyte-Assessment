@@ -31,12 +31,12 @@ describe('BookTicketModal', () => {
       />
     );
 
-    expect(screen.getByText('$50')).toBeInTheDocument();
+    expect(screen.getByText('₹50')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /increase ticket count/i }));
     fireEvent.click(screen.getByRole('button', { name: /increase ticket count/i }));
 
-    expect(screen.getByText('$150')).toBeInTheDocument();
+    expect(screen.getByText('₹150')).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole('button', { name: /confirm booking/i }));
     expect(onConfirm).toHaveBeenCalledWith('evt-1', 3);

@@ -85,12 +85,12 @@ describe('AdminAnalyticsSection', () => {
       />
     );
 
-    expect(screen.getByText('$2,450')).toBeInTheDocument();
+    expect(screen.getByText('₹2,450')).toBeInTheDocument();
     expect(screen.getByText('28.0%')).toBeInTheDocument();
     expect(screen.getByText('20.0%')).toBeInTheDocument();
     expect(screen.getByText('9')).toBeInTheDocument();
     expect(screen.getByText('4.7')).toBeInTheDocument();
-    expect(screen.getByText('$170 refunded', { exact: false })).toBeInTheDocument();
+    expect(screen.getByText('₹170 refunded', { exact: false })).toBeInTheDocument();
     expect(screen.getByText('Payment Method Mix')).toBeInTheDocument();
     expect(screen.getByText('UPI')).toBeInTheDocument();
     expect(screen.getByText('Monsoon Acoustic Sessions')).toBeInTheDocument();

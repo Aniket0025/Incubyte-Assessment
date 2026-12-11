@@ -113,7 +113,7 @@ export default function EventSearchFilter({ filters, onChange, onSearch, onReset
         <div className="grid grid-cols-2 gap-3 sm:w-80">
           <div>
             <label htmlFor="filter-minPrice" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-              Min Price ($)
+              Min Price (&#8377;)
             </label>
             <input
               id="filter-minPrice"
@@ -127,7 +127,7 @@ export default function EventSearchFilter({ filters, onChange, onSearch, onReset
           </div>
           <div>
             <label htmlFor="filter-maxPrice" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-              Max Price ($)
+              Max Price (&#8377;)
             </label>
             <input
               id="filter-maxPrice"

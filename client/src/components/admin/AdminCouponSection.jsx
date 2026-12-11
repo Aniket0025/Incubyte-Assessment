@@ -165,7 +165,7 @@ export default function AdminCouponSection({ onNotify }) {
               className="mt-1 w-full rounded-lg border border-[#D8CEBE] bg-[#FAF7F2]/60 px-3 py-2 text-sm text-[#181615] focus:border-[#C84B31] focus:outline-none"
             >
               <option value="percentage">Percentage (%)</option>
-              <option value="fixed">Fixed Amount ($)</option>
+              <option value="fixed">Fixed Amount (&#8377;)</option>
             </select>
           </div>
         </div>
@@ -173,7 +173,7 @@ export default function AdminCouponSection({ onNotify }) {
         <div className="grid gap-3 sm:grid-cols-3">
           <div>
             <label htmlFor="cpn-value" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-              {form.discountType === 'percentage' ? 'Discount (%)' : 'Discount ($)'}
+              {form.discountType === 'percentage' ? 'Discount (%)' : 'Discount (₹)'}
             </label>
             <input
               id="cpn-value"
@@ -190,7 +190,7 @@ export default function AdminCouponSection({ onNotify }) {
 
           <div>
             <label htmlFor="cpn-max" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-              Max Cap ($)
+              Max Cap (&#8377;)
             </label>
             <input
               id="cpn-max"
@@ -206,7 +206,7 @@ export default function AdminCouponSection({ onNotify }) {
 
           <div>
             <label htmlFor="cpn-min" className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-              Min Order ($)
+              Min Order (&#8377;)
             </label>
             <input
               id="cpn-min"

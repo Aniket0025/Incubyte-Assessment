@@ -128,7 +128,7 @@ class CouponService {
     }
     if (coupon.minOrderAmount && subtotal < coupon.minOrderAmount) {
       throw new AppError(
-        `Minimum order of $${coupon.minOrderAmount} required to apply "${normalizedCode}"`,
+        `Minimum order of ₹${coupon.minOrderAmount} required to apply "${normalizedCode}"`,
         400
       );
     }

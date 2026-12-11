@@ -23,7 +23,7 @@ describe('PaymentCheckoutStep', () => {
       />
     );
 
-    expect(screen.getByText('$150')).toBeInTheDocument();
+    expect(screen.getByText('₹150')).toBeInTheDocument();
     expect(screen.getByText(/2 seats \(A1, A2\)/i)).toBeInTheDocument();
 
     // Switch to UPI and trigger Decline simulation
@@ -32,7 +32,7 @@ describe('PaymentCheckoutStep', () => {
       target: { value: 'aniket@okicici' },
     });
     fireEvent.click(screen.getByRole('button', { name: /^decline$/i }));
-    fireEvent.click(screen.getByRole('button', { name: /pay \$150 & confirm/i }));
+    fireEvent.click(screen.getByRole('button', { name: /pay ₹150 & confirm/i }));
 
     expect(onPay).toHaveBeenCalledWith(
       expect.objectContaining({
