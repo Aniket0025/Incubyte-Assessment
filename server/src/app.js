@@ -15,7 +15,7 @@ const isOriginAllowed = (origin) => {
     if (allowed.includes('*')) {
       const escaped = allowed
         .replace(/[.+?^${}()|[\]\\]/g, '\\$&')
-        .replace(/\\\*/g, '.*');
+        .replace(/\*/g, '.*');
       return new RegExp(`^${escaped}$`).test(normalized);
     }
     return allowed === normalized;
