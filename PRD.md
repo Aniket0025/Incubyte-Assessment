@@ -64,7 +64,8 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 ### 3.3 Ticket Bookings & Seat Management (Protected)
 | Endpoint | Method | Access | Description |
 | --- | --- | --- | --- |
-| `/api/events/:id/book` | `POST` | Authenticated | Book tickets (`{ "tickets": 2 }`). Atomically reduces `seatsAvailable`. |
+| `/api/events/:id/book` | `POST` | Authenticated | Book tickets (`{ "tickets": 2 }` or `{ "seatNumbers": ["A1", "A2"] }`). Atomically reduces `seatsAvailable`. |
+| `/api/events/:id/seats` | `GET` | Authenticated | Retrieve event seat map (`available` / `booked` per seat label). |
 | `/api/events/:id/add-seats` | `POST` | Admin | Add seats (`{ "seats": 50 }`). Increases `seatsAvailable`. |
 | `/api/bookings/me` | `GET` | Authenticated | View logged-in user's bookings (populated with event summary). |
 | `/api/bookings/:id/cancel` | `POST` | Owner only | Cancel booking, restore seats to `seatsAvailable`. |
@@ -144,7 +145,7 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
    - Multi-criteria Search & Filter bar: keyword (`name` / `venue`), `category`, date range (`startDate`–`endDate`), price range (`minPrice`–`maxPrice`), plus quick reset.
    - Each event card shows: `eventCode` badge, `category` tag, `name`, `venue`, formatted `dateTime`, `ticketPrice`, `seatsAvailable` indicator, and **"Book"** button.
    - **"Book" button disabled** with clear label (`Sold Out` or `Event Started`) when `seatsAvailable === 0` or `dateTime <= now`.
-   - Clicking **Book** opens a clean Ticket Booking Modal to choose ticket quantity, preview live total price, and confirm booking.
+   - Clicking **Book** opens a Ticket Booking Modal with both **Pick Seats on Map** (interactive row/seat grid) and **Quick Quantity** selection, previewing live total price before confirmation.
 3. **My Bookings (`/bookings`)**
    - Lists logged-in user's bookings (event name, code, venue, event date, booked date, ticket count, total price, `Confirmed` / `Cancelled` badge).
    - **"Cancel" button** shown/enabled only when `status === 'confirmed'` and event has not started yet, with confirmation prompt.

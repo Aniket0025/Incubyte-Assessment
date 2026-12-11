@@ -25,6 +25,7 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 - **Wishlist & Favorites (`/saved`)**: Patrons can bookmark upcoming events to a Wishlist, heart events as Favorites, filter the main schedule by saved lists, and manage both tabs from a dedicated **Wishlist & Favorites** page (automatically cleaned up if an Admin deletes an event).
 - **Event Reviews & Ratings**: Patrons can rate events (`1–5` stars), write headlines/comments (one review per user per event), edit or delete their own reviews, view 5-star rating breakdowns, and see live `averageRating` & `reviewCount` totals on event cards (with Admin moderation support).
 - **Waitlist & Seat Notifications (`/waitlist`)**: When an upcoming event sells out (`seatsAvailable === 0`), patrons can join a FIFO waitlist (`Join Waitlist`), track queue position, leave at any time, receive automatic in-app seat alerts when an Admin adds seats or another patron cancels a booking, and book immediately from their alert or waitlist queue (Admin Studio also includes live queue inspection).
+- **Interactive Seat Selection**: Patrons can inspect a live row-and-seat floor map (`GET /api/events/:id/seats`) inside the booking modal, select specific seat numbers (`A1`, `B3`, etc.) or use quick-quantity mode, see conflict-free atomic seat reservation, view booked seat labels in **My Bookings**, and release those exact seat labels on cancellation.
 
 ---
 
@@ -60,7 +61,7 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 │   │   └── validators/         # Payload validation
 │   └── tests/
 │       ├── setup/              # Jest globalSetup/globalTeardown + testDb isolation
-│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService unit tests
+│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService, SeatSelection tests
 │       └── integration/        # Supertest API endpoint integration tests
 ├── docs/screenshots/           # Application screenshots
 └── prompts/                    # Unedited AI chat history exports (mandatory deliverable)
@@ -79,7 +80,8 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 | `/api/events` | `POST` | Admin | Create a new event |
 | `/api/events/:id` | `PUT` | Admin | Update event details |
 | `/api/events/:id` | `DELETE` | Admin | Delete an event |
-| `/api/events/:id/book` | `POST` | Authenticated | Book `{ "tickets": N }` seats |
+| `/api/events/:id/book` | `POST` | Authenticated | Book `{ "tickets": N }` or explicit `{ "seatNumbers": ["A1", "A2"] }` |
+| `/api/events/:id/seats` | `GET` | Authenticated | Retrieve event seat map (`available` / `booked` per seat) |
 | `/api/events/:id/add-seats` | `POST` | Admin | Add `{ "seats": N }` seats |
 | `/api/bookings/me` | `GET` | Authenticated | Get logged-in user's bookings |
 | `/api/bookings/:id/cancel` | `POST` | Owner | Cancel booking and restore seats |
@@ -130,19 +132,19 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 ## Test Report
 
 ### Backend Suite (`cd server && npm run test:coverage`)
-- **Test Suites**: **13 passed, 13 total**
-- **Tests**: **94 passed, 94 total**
-  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`
-  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`
+- **Test Suites**: **15 passed, 15 total**
+- **Tests**: **102 passed, 102 total**
+  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`, `seatSelection.service.test.js`
+  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`, `seatSelection.routes.test.js`
 - **Coverage Summary**:
-  - Statements: **89.90%**
-  - Branches: **71.15%**
-  - Functions: **95.89%**
-  - Lines: **90.97%** (`services`: **91.51%**, `models`: **100%**, `routes`: **100%**, `controllers`: **98.34%**)
+  - Statements: **90.05%**
+  - Branches: **72.80%**
+  - Functions: **96.27%**
+  - Lines: **90.96%** (`models`: **100%**, `routes`: **100%**, `utils`: **100%**, `controllers`: **98.38%**)
 
 ### Frontend Suite (`cd client && npm test`)
-- **Test Files**: **6 passed, 6 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`)
-- **Tests**: **16 passed, 16 total**
+- **Test Files**: **7 passed, 7 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`)
+- **Tests**: **18 passed, 18 total**
 - **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
 
 ---
