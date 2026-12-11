@@ -129,7 +129,15 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 
 ---
 
-### 3.9 Mandatory Business Rules
+### 3.9 Simulated Payments & Refunds (Protected)
+| Endpoint | Method | Access | Description |
+| --- | --- | --- | --- |
+| `/api/payments/simulate` | `POST` | Authenticated | Simulate Card, UPI, NetBanking, or Wallet checkout (`Approve` or `Decline`). |
+| `/api/payments/me` | `GET` | Authenticated | View logged-in patron's payment and automatic refund ledger. |
+
+---
+
+### 3.10 Mandatory Business Rules
 1. **Unique Event Code**:
    - No two events may share `eventCode` (case-normalized or exact trimmed uniqueness enforced in service + DB unique index).
    - Creating or updating an event with an existing `eventCode` must fail with `409 Conflict` and a clear error message.
@@ -160,11 +168,12 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
    - Multi-criteria Search & Filter bar: keyword (`name` / `venue`), `category`, date range (`startDate`–`endDate`), price range (`minPrice`–`maxPrice`), plus quick reset.
    - Each event card shows: `eventCode` badge, `category` tag, `name`, `venue`, formatted `dateTime`, `ticketPrice`, `seatsAvailable` indicator, and **"Book"** button.
    - **"Book" button disabled** with clear label (`Sold Out` or `Event Started`) when `seatsAvailable === 0` or `dateTime <= now`.
-   - Clicking **Book** opens a Ticket Booking Modal with both **Pick Seats on Map** (interactive row/seat grid) and **Quick Quantity** selection, previewing live total price before confirmation.
+   - Clicking **Book** opens a two-step Ticket Booking Modal: Step 1 offers **Pick Seats on Map** and **Quick Quantity** selection; Step 2 runs the **Simulated Box Office Payment** (`Card`, `UPI`, `NetBanking`, `Wallet` with Approve/Decline simulation) before confirming the booking.
 3. **My Bookings (`/bookings`)**
    - Lists logged-in user's bookings (event name, code, venue, event date, booked date, ticket count, total price, `Confirmed` / `Cancelled` badge).
    - **"Cancel" button** shown/enabled only when `status === 'confirmed'` and event has not started yet, with confirmation prompt.
    - **"Digital Tickets" button** opens `DigitalTicketsModal` showing each individual seat/pass QR code, ticket code, and download/print controls.
+   - **Payment Ledger tab** lists all simulated payments, declines, and automatic refunds with `PAY-...` transaction IDs.
 4. **Wishlist & Favorites (`/saved`)**
    - Heart (`favorites`) and Bookmark (`wishlist`) toggles on every `EventCard` + quick filters on Dashboard.
    - Dedicated **Wishlist & Favorites** page (`/saved`) with tabs, live counts, direct booking modal, and empty states.

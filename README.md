@@ -28,6 +28,7 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 - **Interactive Seat Selection**: Patrons can inspect a live row-and-seat floor map (`GET /api/events/:id/seats`) inside the booking modal, select specific seat numbers (`A1`, `B3`, etc.) or use quick-quantity mode, see conflict-free atomic seat reservation, view booked seat labels in **My Bookings**, and release those exact seat labels on cancellation.
 - **QR Code Digital Tickets & Admin Verification**: Every confirmed booking generates one unique digital pass per ticket (`ticketCode`, HMAC-SHA256 signed `qrToken`, and PNG QR code Data URL). Patrons can view, copy, download, or print passes from **My Bookings**; Admins can validate and check in passes via **Gate QR Ticket Verifier** (`POST /api/tickets/verify`), preventing ticket reuse or entry with cancelled passes.
 - **Admin Analytics & Operations Studio (`/admin`)**: Tabbed executive workspace featuring live KPIs (Net Revenue, Seat Occupancy %, Cancellation Rate, Gate Check-ins & Waitlist Demand), Revenue by Category bars, 14-Day Booking Activity chart, Top Performing Shows, Recent Patron Transactions, full Event/Seat Inventory CRUD, Waitlist Queue viewer, and Gate QR Verifier.
+- **Simulated Booking Payments & Automatic Refunds**: Two-step checkout supporting Card, UPI, NetBanking, and Wallet payment simulation (`POST /api/payments/simulate`) with bank-decline testing (`402`), server-side price verification, transaction receipts (`PAY-...`), automatic refund on booking cancellation, and a **Payment Ledger** tab in **My Bookings**.
 
 ---
 
@@ -54,16 +55,16 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 │   │   ├── config/             # Centralized dotenv validation & Mongoose connection
 │   │   ├── controllers/        # Thin HTTP request/response handlers
 │   │   ├── middlewares/        # JWT auth, Admin role guard, validation, error handler
-│   │   ├── models/             # Mongoose schemas (User, Event, Booking, Review, WaitlistEntry, Notification, Ticket)
+│   │   ├── models/             # Mongoose schemas (User, Event, Booking, Review, WaitlistEntry, Notification, Ticket, Payment)
 │   │   ├── repositories/       # Data access & atomic MongoDB operations
-│   │   ├── routes/             # /api/auth, /api/events, /api/bookings, /api/preferences, /api/reviews, /api/waitlist, /api/notifications, /api/tickets, /api/admin
+│   │   ├── routes/             # /api/auth, /api/events, /api/bookings, /api/preferences, /api/reviews, /api/waitlist, /api/notifications, /api/tickets, /api/admin, /api/payments
 │   │   ├── scripts/            # Env-driven seed script (`npm run seed`)
 │   │   ├── services/           # Pure business rules
 │   │   ├── utils/              # AppError, asyncHandler, token.util
 │   │   └── validators/         # Payload validation
 │   └── tests/
 │       ├── setup/              # Jest globalSetup/globalTeardown + testDb isolation
-│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService, SeatSelection, TicketService, AnalyticsService tests
+│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService, SeatSelection, TicketService, AnalyticsService, PaymentService tests
 │       └── integration/        # Supertest API endpoint integration tests
 ├── docs/screenshots/           # Application screenshots
 └── prompts/                    # Unedited AI chat history exports (mandatory deliverable)
@@ -104,6 +105,8 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 | `/api/bookings/:id/tickets` | `GET` | Owner / Admin | Fetch issued QR digital tickets for a booking |
 | `/api/tickets/verify` | `POST` | Admin | Verify QR token or ticket code and mark pass checked in |
 | `/api/admin/analytics` | `GET` | Admin | Aggregate revenue, occupancy, cancellation rate, trends, and check-ins |
+| `/api/payments/simulate` | `POST` | Authenticated | Simulate Card/UPI/NetBanking/Wallet payment (`Approve` or `Decline`) |
+| `/api/payments/me` | `GET` | Authenticated | List logged-in patron's payments and refunds |
 
 ---
 
@@ -137,19 +140,19 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 ## Test Report
 
 ### Backend Suite (`cd server && npm run test:coverage`)
-- **Test Suites**: **19 passed, 19 total**
-- **Tests**: **115 passed, 115 total**
-  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`, `seatSelection.service.test.js`, `ticket.service.test.js`, `analytics.service.test.js`
-  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`, `seatSelection.routes.test.js`, `ticket.routes.test.js`, `analytics.routes.test.js`
+- **Test Suites**: **21 passed, 21 total**
+- **Tests**: **122 passed, 122 total**
+  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`, `seatSelection.service.test.js`, `ticket.service.test.js`, `analytics.service.test.js`, `payment.service.test.js`
+  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`, `seatSelection.routes.test.js`, `ticket.routes.test.js`, `analytics.routes.test.js`, `payment.routes.test.js`
 - **Coverage Summary**:
-  - Statements: **91.14%**
-  - Branches: **72.48%**
-  - Functions: **96.90%**
-  - Lines: **91.90%** (`models`: **100%**, `routes`: **100%**, `utils`: **100%**, `controllers`: **98.64%**)
+  - Statements: **90.87%**
+  - Branches: **72.72%**
+  - Functions: **97.16%**
+  - Lines: **91.54%** (`models`: **100%**, `routes`: **100%**, `utils`: **100%**, `controllers`: **98.77%**)
 
 ### Frontend Suite (`cd client && npm test`)
-- **Test Files**: **10 passed, 10 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`, `DigitalTicketsModal.test.jsx`, `TicketVerifierPanel.test.jsx`, `AdminAnalyticsSection.test.jsx`)
-- **Tests**: **22 passed, 22 total**
+- **Test Files**: **11 passed, 11 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`, `DigitalTicketsModal.test.jsx`, `TicketVerifierPanel.test.jsx`, `AdminAnalyticsSection.test.jsx`, `PaymentCheckoutStep.test.jsx`)
+- **Tests**: **23 passed, 23 total**
 - **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
 
 ---
