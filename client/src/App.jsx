@@ -10,7 +10,14 @@ import AdminRoute from './components/common/AdminRoute';
 import LoginPage from './pages/LoginPage';
 import RegisterPage from './pages/RegisterPage';
 import HomePage from './pages/HomePage';
+import LandingPage from './pages/LandingPage';
 import CalendarPage from './pages/CalendarPage';
+import { useAuth } from './hooks/useAuth';
+
+function HomeOrLanding() {
+  const { isAuthenticated } = useAuth();
+  return isAuthenticated ? <HomePage /> : <LandingPage />;
+}
 import SavedEventsPage from './pages/SavedEventsPage';
 import WaitlistPage from './pages/WaitlistPage';
 import MyBookingsPage from './pages/MyBookingsPage';
@@ -30,14 +37,7 @@ export default function App() {
                   <Routes>
                     <Route path="/login" element={<LoginPage />} />
                     <Route path="/register" element={<RegisterPage />} />
-                    <Route
-                      path="/"
-                      element={
-                        <ProtectedRoute>
-                          <HomePage />
-                        </ProtectedRoute>
-                      }
-                    />
+                    <Route path="/" element={<HomeOrLanding />} />
                     <Route
                       path="/calendar"
                       element={
