@@ -29,4 +29,8 @@ export const eventApi = {
     const { data } = await axiosClient.post(`/events/${id}/add-seats`, { seats });
     return data.data;
   },
+  getSeatMap: async (id) => {
+    const { data } = await axiosClient.get(`/events/${id}/seats`);
+    return data.data;
+  },
 };

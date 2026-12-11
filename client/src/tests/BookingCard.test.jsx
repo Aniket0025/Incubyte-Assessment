@@ -48,4 +48,16 @@ describe('BookingCard', () => {
     );
     expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();
   });
+
+  it('renders assigned seatNumbers badges when present', () => {
+    render(
+      <BookingCard
+        booking={{ ...baseBooking, seatNumbers: ['A3', 'B1'] }}
+        onRequestCancel={vi.fn()}
+        isCancelling={false}
+      />
+    );
+    expect(screen.getByText('A3')).toBeInTheDocument();
+    expect(screen.getByText('B1')).toBeInTheDocument();
+  });
 });

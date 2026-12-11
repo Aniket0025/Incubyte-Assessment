@@ -55,6 +55,20 @@ export default function BookingCard({
               </span>
             </div>
           )}
+
+          {Array.isArray(booking.seatNumbers) && booking.seatNumbers.length > 0 && (
+            <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
+              <span className="text-xs font-medium text-[#5C554E]">Seats:</span>
+              {booking.seatNumbers.map((seat) => (
+                <span
+                  key={seat}
+                  className="font-mono rounded border border-[#E5DDD0] bg-[#FAF7F2] px-2 py-0.5 text-xs font-semibold text-[#181615] tabular-nums"
+                >
+                  {seat}
+                </span>
+              ))}
+            </div>
+          )}
         </div>
 
         <div className="flex shrink-0 items-center justify-between gap-5 border-t border-dashed border-[#D8CEBE] pt-3 sm:flex-col sm:items-end sm:border-t-0 sm:pt-0">

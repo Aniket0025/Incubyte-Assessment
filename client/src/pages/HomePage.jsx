@@ -117,11 +117,11 @@ export default function HomePage() {
     }
   };
 
-  const handleConfirmBooking = async (eventId, tickets) => {
+  const handleConfirmBooking = async (eventId, tickets, seatNumbers) => {
     setBookingError('');
     setBookingSubmitting(true);
     try {
-      await bookingApi.bookTickets(eventId, tickets);
+      await bookingApi.bookTickets(eventId, tickets, seatNumbers);
       setEvents((prev) =>
         prev.map((evt) =>
           evt._id === eventId
