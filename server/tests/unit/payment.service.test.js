@@ -113,6 +113,55 @@ describe('PaymentService (Unit)', () => {
         })
       ).rejects.toMatchObject({ statusCode: 400 });
     });
+
+    it('rejects payment simulation with 409 when selected seatNumbers are already booked', async () => {
+      mockEventRepo.findById.mockResolvedValue({
+        _id: 'evt-1',
+        dateTime: futureDate,
+        ticketPrice: 50,
+        seatsAvailable: 8,
+        bookedSeats: ['A1', 'A2'],
+      });
+
+      await expect(
+        paymentService.simulatePayment('user-1', {
+          eventId: 'evt-1',
+          seatNumbers: ['a2', 'A3'],
+          method: 'card',
+          cardLast4: '4242',
+        })
+      ).rejects.toMatchObject({ statusCode: 409 });
+      expect(mockPaymentRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects payment simulation with 400 for duplicate or out-of-range seatNumbers', async () => {
+      mockEventRepo.findById.mockResolvedValue({
+        _id: 'evt-1',
+        dateTime: futureDate,
+        ticketPrice: 50,
+        seatsAvailable: 10,
+        bookedSeats: [],
+      });
+
+      await expect(
+        paymentService.simulatePayment('user-1', {
+          eventId: 'evt-1',
+          seatNumbers: ['A1', 'a1'],
+          method: 'card',
+          cardLast4: '4242',
+        })
+      ).rejects.toMatchObject({ statusCode: 400 });
+
+      await expect(
+        paymentService.simulatePayment('user-1', {
+          eventId: 'evt-1',
+          seatNumbers: ['Z99'],
+          method: 'card',
+          cardLast4: '4242',
+        })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mockPaymentRepo.create).not.toHaveBeenCalled();
+    });
   });
 
   describe('verifyPaymentForBooking', () => {

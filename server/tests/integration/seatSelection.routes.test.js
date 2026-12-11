@@ -132,4 +132,35 @@ describe('Seat Selection Endpoints (/api/events/:id/seats & /book with seatNumbe
       .send({ seatNumbers: ['Z99'] })
       .expect(400);
   });
+
+  it('keeps confirmed booking seats locked in seat map even if bookedSeats missed them and across add-seats', async () => {
+    const bookRes = await request(app)
+      .post(`/api/events/${sampleEvent._id}/book`)
+      .set('Authorization', `Bearer ${userOneToken}`)
+      .send({ seatNumbers: ['A1', 'A2'] })
+      .expect(201);
+
+    expect(bookRes.body.data.seatNumbers).toEqual(['A1', 'A2']);
+
+    // Simulate legacy/desynced event document missing bookedSeats while Booking remains confirmed
+    await Event.findByIdAndUpdate(sampleEvent._id, { $set: { bookedSeats: [] } });
+
+    const seatMapRes = await request(app)
+      .get(`/api/events/${sampleEvent._id}/seats`)
+      .set('Authorization', `Bearer ${userTwoToken}`)
+      .expect(200);
+
+    expect(seatMapRes.body.data.bookedSeats).toEqual(['A1', 'A2']);
+    const a1 = seatMapRes.body.data.seats.find((s) => s.seatNumber === 'A1');
+    const a2 = seatMapRes.body.data.seats.find((s) => s.seatNumber === 'A2');
+    expect(a1.status).toBe('booked');
+    expect(a2.status).toBe('booked');
+
+    // Also block Bob from paying for or re-booking A1 while confirmed booking exists
+    await request(app)
+      .post('/api/payments/simulate')
+      .set('Authorization', `Bearer ${userTwoToken}`)
+      .send({ eventId: sampleEvent._id, seatNumbers: ['A1'], method: 'card', cardLast4: '4242' })
+      .expect(409);
+  });
 });

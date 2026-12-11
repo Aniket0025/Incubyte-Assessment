@@ -150,4 +150,28 @@ describe('Payment Simulation & Refund Endpoints (/api/payments)', () => {
     const refreshedEvent = await Event.findById(sampleEvent._id);
     expect(refreshedEvent.seatsAvailable).toBe(10);
   });
+
+  it('rejects POST /api/payments/simulate with 409 when any requested seat is already booked', async () => {
+    await request(app)
+      .post(`/api/events/${sampleEvent._id}/book`)
+      .set('Authorization', `Bearer ${userOneToken}`)
+      .send({ seatNumbers: ['A1', 'A2'] })
+      .expect(201);
+
+    const conflictPay = await request(app)
+      .post('/api/payments/simulate')
+      .set('Authorization', `Bearer ${userTwoToken}`)
+      .send({
+        eventId: sampleEvent._id,
+        seatNumbers: ['A2', 'A3'],
+        method: 'card',
+        cardLast4: '4242',
+      });
+
+    expect(conflictPay.status).toBe(409);
+    expect(conflictPay.body.success).toBe(false);
+
+    const bobPayments = await Payment.find({});
+    expect(bobPayments).toHaveLength(0);
+  });
 });
