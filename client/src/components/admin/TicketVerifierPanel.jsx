@@ -319,7 +319,7 @@ export default function TicketVerifierPanel({ events = [], onTicketVerified = nu
 
       <div className="mt-5 grid gap-6 lg:grid-cols-12">
         {/* Left Column: Scanner Console + Verdict + Audit Log */}
-        <div className="space-y-4 lg:col-span-5">
+        <div className="min-w-0 space-y-4 lg:col-span-5">
           {cameraOpen && (
             <QrCameraScanner
               isActive={cameraOpen}
@@ -524,7 +524,7 @@ export default function TicketVerifierPanel({ events = [], onTicketVerified = nu
         </div>
 
         {/* Right Column: Live Event Seat Verification Map */}
-        <div className="space-y-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]/60 p-4 lg:col-span-7">
+        <div className="min-w-0 space-y-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]/60 p-4 lg:col-span-7">
           <div className="border-b border-dashed border-[#D8CEBE] pb-3">
             <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
               <MapPin className="h-3.5 w-3.5 text-[#C84B31]" />
