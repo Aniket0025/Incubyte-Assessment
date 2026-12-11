@@ -9,6 +9,12 @@ const router = express.Router();
 
 router.use(authenticate);
 
+router.get(
+  '/event/:eventId/gate-map',
+  authorizeRoles('admin'),
+  ticketController.getEventGateSeatMap
+);
+
 router.post(
   '/verify',
   authorizeRoles('admin'),

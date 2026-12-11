@@ -278,7 +278,14 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {activeTab === 'verifier' && <TicketVerifierPanel />}
+      {activeTab === 'verifier' && (
+        <TicketVerifierPanel
+          events={events}
+          onTicketVerified={() => {
+            loadAnalytics();
+          }}
+        />
+      )}
 
       {activeTab === 'coupons' && <AdminCouponSection onNotify={setToast} />}
 

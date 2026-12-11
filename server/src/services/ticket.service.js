@@ -2,6 +2,7 @@ const crypto = require('crypto');
 const QRCode = require('qrcode');
 const env = require('../config/env');
 const AppError = require('../utils/AppError');
+const { generateSeatMap, resolveEventBookedSeats } = require('../utils/seatMap.util');
 
 /**
  * Business logic for issuing tamper-evident QR digital tickets and gate verification.
@@ -10,10 +11,12 @@ class TicketService {
   /**
    * @param {import('../repositories/ticket.repository')} ticketRepository
    * @param {import('../repositories/booking.repository')} bookingRepository
+   * @param {import('../repositories/event.repository')} [eventRepository]
    */
-  constructor(ticketRepository, bookingRepository) {
+  constructor(ticketRepository, bookingRepository, eventRepository = null) {
     this.ticketRepository = ticketRepository;
     this.bookingRepository = bookingRepository;
+    this.eventRepository = eventRepository;
   }
 
   generateTicketCode() {
@@ -30,6 +33,27 @@ class TicketService {
       .digest('hex')
       .slice(0, 24);
     return `${payload}.${signature}`;
+  }
+
+  /**
+   * Check whether a dot-delimited QR token payload has a valid HMAC-SHA256 signature.
+   * Returns null if input is a short manual pass code (not a full QR payload).
+   * @param {string} rawCode
+   * @returns {boolean|null}
+   */
+  verifyQrTokenSignature(rawCode) {
+    const parts = rawCode.trim().split('.');
+    if (parts.length !== 5) return null;
+    const [ticketCode, bookingId, eventId, nonce, providedSig] = parts;
+    const payload = `${ticketCode}.${bookingId}.${eventId}.${nonce}`;
+    const expectedSig = crypto
+      .createHmac('sha256', env.jwtSecret)
+      .update(payload)
+      .digest('hex')
+      .slice(0, 24);
+
+    if (providedSig.length !== expectedSig.length) return false;
+    return crypto.timingSafeEqual(Buffer.from(providedSig), Buffer.from(expectedSig));
   }
 
   /**
@@ -94,6 +118,7 @@ class TicketService {
 
   /**
    * Verify a scanned QR token or manual ticket code and mark it checked-in (Admin only).
+   * Classifies fake/tampered signatures, cancelled passes, and duplicate check-ins.
    * @param {string} code
    * @param {string} adminUserId
    */
@@ -102,25 +127,154 @@ class TicketService {
       throw new AppError('Ticket code or QR token is required', 400);
     }
 
-    const ticket = await this.ticketRepository.findByCodeOrToken(code);
-    if (!ticket) {
-      throw new AppError('Invalid ticket: no matching pass found', 404);
+    const trimmed = code.trim();
+    const sigCheck = this.verifyQrTokenSignature(trimmed);
+    if (sigCheck === false) {
+      throw new AppError(
+        'FAKE / TAMPERED QR: cryptographic signature verification failed',
+        404,
+        { verdict: 'FAKE', reason: 'tampered_signature', scannedCode: trimmed }
+      );
     }
 
+    const ticket = await this.ticketRepository.findByCodeOrToken(trimmed);
+    if (!ticket) {
+      throw new AppError(
+        'FAKE / UNKNOWN PASS: no matching ticket exists in Box Office registry',
+        404,
+        { verdict: 'FAKE', reason: 'not_found', scannedCode: trimmed }
+      );
+    }
+
+    const diagnosticTicket = {
+      ticketCode: ticket.ticketCode,
+      seatNumber: ticket.seatNumber,
+      eventId: ticket.event?._id?.toString?.() || ticket.event?.toString?.() || null,
+      eventCode: ticket.event?.eventCode || null,
+      eventName: ticket.event?.name || null,
+      holderName: ticket.user?.name || null,
+      holderEmail: ticket.user?.email || null,
+      checkedInAt: ticket.checkedInAt || null,
+      checkedInByName: ticket.checkedInBy?.name || null,
+    };
+
     if (ticket.status === 'cancelled') {
-      throw new AppError('This ticket has been cancelled and is invalid for entry', 400);
+      throw new AppError(
+        'CANCELLED PASS: this booking was cancelled and the ticket is void',
+        400,
+        { verdict: 'CANCELLED', reason: 'cancelled_booking', ticket: diagnosticTicket }
+      );
     }
 
     if (ticket.status === 'checked_in') {
-      throw new AppError('Ticket has already been checked in', 409);
+      throw new AppError(
+        `DUPLICATE ENTRY: Seat ${ticket.seatNumber} (${ticket.ticketCode}) was already checked in`,
+        409,
+        { verdict: 'DUPLICATE', reason: 'already_checked_in', ticket: diagnosticTicket }
+      );
     }
 
     const checkedIn = await this.ticketRepository.markCheckedInIfValid(ticket._id, adminUserId);
     if (!checkedIn) {
-      throw new AppError('Ticket has already been checked in', 409);
+      throw new AppError(
+        `DUPLICATE ENTRY: Seat ${ticket.seatNumber} (${ticket.ticketCode}) was already checked in`,
+        409,
+        { verdict: 'DUPLICATE', reason: 'already_checked_in', ticket: diagnosticTicket }
+      );
     }
 
     return checkedIn;
+  }
+
+  /**
+   * Build the live Gate Verification Seat Map for an event showing verified, pending,
+   * available (unsold), and cancelled passes (Admin only).
+   * @param {string} eventId
+   */
+  async getEventGateSeatMap(eventId) {
+    if (!this.eventRepository) {
+      throw new AppError('Event repository is not configured for gate map inspection', 500);
+    }
+
+    const event = await this.eventRepository.findById(eventId);
+    if (!event) {
+      throw new AppError('Event not found', 404);
+    }
+
+    const [bookedSeats, tickets] = await Promise.all([
+      resolveEventBookedSeats(event, this.bookingRepository),
+      this.ticketRepository.findByEvent(eventId),
+    ]);
+
+    const bookedSet = new Set(bookedSeats);
+    const totalSeats = event.seatsAvailable + bookedSet.size;
+    const baseSeats = generateSeatMap(totalSeats, bookedSeats);
+
+    // Track active (valid or checked_in) tickets by seatNumber, and cancelled passes separately
+    const activeTicketBySeat = new Map();
+    const cancelledTickets = [];
+
+    for (const t of tickets) {
+      const summary = {
+        ticketId: t._id.toString(),
+        ticketCode: t.ticketCode,
+        seatNumber: t.seatNumber,
+        status: t.status,
+        holderName: t.user?.name || 'Patron',
+        holderEmail: t.user?.email || '',
+        checkedInAt: t.checkedInAt || null,
+        checkedInByName: t.checkedInBy?.name || null,
+      };
+      if (t.status === 'cancelled') {
+        cancelledTickets.push(summary);
+      } else {
+        activeTicketBySeat.set(String(t.seatNumber || '').toUpperCase(), summary);
+      }
+    }
+
+    let verifiedCount = 0;
+    let pendingCount = 0;
+    let availableCount = 0;
+
+    const seats = baseSeats.map((seat) => {
+      const ticket = activeTicketBySeat.get(seat.seatNumber) || null;
+      let gateStatus = 'available';
+
+      if (ticket?.status === 'checked_in') {
+        gateStatus = 'verified';
+        verifiedCount += 1;
+      } else if (ticket?.status === 'valid') {
+        gateStatus = 'pending';
+        pendingCount += 1;
+      } else if (seat.status === 'booked') {
+        gateStatus = 'booked_unissued';
+        pendingCount += 1;
+      } else {
+        availableCount += 1;
+      }
+
+      return {
+        ...seat,
+        gateStatus,
+        ticket,
+      };
+    });
+
+    return {
+      eventId: event._id.toString(),
+      eventCode: event.eventCode,
+      name: event.name,
+      venue: event.venue,
+      dateTime: event.dateTime,
+      totalSeats,
+      bookedSeatsCount: bookedSet.size,
+      verifiedCount,
+      pendingCount,
+      availableCount,
+      cancelledCount: cancelledTickets.length,
+      seats,
+      cancelledTickets,
+    };
   }
 
   /**

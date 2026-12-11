@@ -51,6 +51,13 @@ class TicketRepository {
       { status: 'cancelled' }
     );
   }
+
+  async findByEvent(eventId) {
+    return Ticket.find({ event: eventId })
+      .populate('user', 'name email')
+      .populate('checkedInBy', 'name email')
+      .sort({ createdAt: 1 });
+  }
 }
 
 module.exports = TicketRepository;

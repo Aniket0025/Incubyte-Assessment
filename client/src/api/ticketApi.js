@@ -9,4 +9,8 @@ export const ticketApi = {
     const { data } = await axiosClient.post('/tickets/verify', { code });
     return data.data;
   },
+  getGateSeatMap: async (eventId) => {
+    const { data } = await axiosClient.get(`/tickets/event/${eventId}/gate-map`);
+    return data.data;
+  },
 };

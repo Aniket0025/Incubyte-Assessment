@@ -42,6 +42,7 @@ const errorHandler = (err, req, res, next) => {
   const responseBody = {
     success: false,
     message: normalized.message,
+    ...(normalized.details ? { details: normalized.details } : {}),
   };
 
   if (env.nodeEnv === 'development' && normalized.statusCode === 500) {
