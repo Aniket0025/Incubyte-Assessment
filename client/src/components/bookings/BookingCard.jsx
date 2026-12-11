@@ -1,4 +1,4 @@
-import { Calendar, MapPin, Ban, Star } from 'lucide-react';
+import { Calendar, MapPin, Ban, Star, QrCode } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import {
   canCancelBooking,
@@ -11,6 +11,7 @@ export default function BookingCard({
   booking,
   onRequestCancel,
   onOpenReviews,
+  onOpenTickets,
   isCancelling,
 }) {
   const cancellable = canCancelBooking(booking);
@@ -82,6 +83,16 @@ export default function BookingCard({
           </div>
 
           <div className="flex flex-wrap items-center gap-2">
+            {onOpenTickets && (
+              <button
+                type="button"
+                onClick={() => onOpenTickets(booking)}
+                className="inline-flex items-center gap-1.5 rounded-lg bg-[#181615] px-3 py-2 text-xs font-semibold text-[#FAF7F2] transition-colors hover:bg-[#C84B31]"
+              >
+                <QrCode className="h-3.5 w-3.5" />
+                Digital Tickets
+              </button>
+            )}
             {event && onOpenReviews && (
               <button
                 type="button"

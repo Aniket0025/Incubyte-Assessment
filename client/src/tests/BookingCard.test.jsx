@@ -49,15 +49,21 @@ describe('BookingCard', () => {
     expect(screen.queryByRole('button', { name: /cancel booking/i })).not.toBeInTheDocument();
   });
 
-  it('renders assigned seatNumbers badges when present', () => {
+  it('renders assigned seatNumbers badges and triggers Digital Tickets modal when button is clicked', () => {
+    const onOpenTickets = vi.fn();
+    const bookingWithSeats = { ...baseBooking, seatNumbers: ['A3', 'B1'] };
     render(
       <BookingCard
-        booking={{ ...baseBooking, seatNumbers: ['A3', 'B1'] }}
+        booking={bookingWithSeats}
         onRequestCancel={vi.fn()}
+        onOpenTickets={onOpenTickets}
         isCancelling={false}
       />
     );
     expect(screen.getByText('A3')).toBeInTheDocument();
     expect(screen.getByText('B1')).toBeInTheDocument();
+
+    screen.getByRole('button', { name: /digital tickets/i }).click();
+    expect(onOpenTickets).toHaveBeenCalledWith(bookingWithSeats);
   });
 });

@@ -7,6 +7,7 @@ import AdminEventTable from '../components/admin/AdminEventTable';
 import EventFormModal from '../components/admin/EventFormModal';
 import AddSeatsModal from '../components/admin/AddSeatsModal';
 import EventWaitlistModal from '../components/admin/EventWaitlistModal';
+import TicketVerifierPanel from '../components/admin/TicketVerifierPanel';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
 
@@ -160,6 +161,8 @@ export default function AdminDashboardPage() {
           </p>
         </div>
       </div>
+
+      <TicketVerifierPanel />
 
       {loading ? (
         <div className="h-56 animate-pulse rounded-xl border border-[#E5DDD0] bg-white" />

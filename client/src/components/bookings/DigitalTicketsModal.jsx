@@ -1,0 +1,195 @@
+import { useEffect, useState } from 'react';
+import { Check, Copy, Download, Printer, QrCode, AlertCircle } from 'lucide-react';
+import Modal from '../common/Modal';
+import StatusBadge from '../common/StatusBadge';
+import { ticketApi } from '../../api/ticketApi';
+import { extractErrorMessage } from '../../api/axiosClient';
+import { formatEventDate } from '../../utils/formatters';
+
+const STATUS_STYLE = {
+  valid: { tone: 'pine', label: 'Valid Pass' },
+  checked_in: { tone: 'ink', label: 'Checked In' },
+  cancelled: { tone: 'crimson', label: 'Cancelled' },
+};
+
+export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
+  const [tickets, setTickets] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState('');
+  const [copiedId, setCopiedId] = useState(null);
+
+  useEffect(() => {
+    if (!isOpen || !booking?._id) return undefined;
+    let active = true;
+
+    const loadTickets = async () => {
+      setLoading(true);
+      setError('');
+      try {
+        const data = await ticketApi.getBookingTickets(booking._id);
+        if (active) setTickets(data || []);
+      } catch (err) {
+        if (active) setError(extractErrorMessage(err, 'Failed to load digital tickets'));
+      } finally {
+        if (active) setLoading(false);
+      }
+    };
+
+    loadTickets();
+    return () => {
+      active = false;
+    };
+  }, [isOpen, booking?._id]);
+
+  if (!booking) return null;
+
+  const handleCopy = async (ticketId, value) => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedId(ticketId);
+      setTimeout(() => setCopiedId(null), 1800);
+    } catch {
+      // Clipboard API may be restricted in non-HTTPS environments
+    }
+  };
+
+  return (
+    <Modal
+      isOpen={isOpen}
+      onClose={onClose}
+      title="Digital Box Office Passes"
+      subtitle={`${booking.event?.eventCode || ''} · ${booking.event?.name || ''}`}
+    >
+      <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
+        {error && (
+          <div
+            role="alert"
+            className="flex items-start gap-2 rounded-lg border border-[#9E2A2B]/30 bg-[#FFF8F8] px-3 py-2 text-sm text-[#9E2A2B]"
+          >
+            <AlertCircle className="mt-0.5 h-4 w-4 shrink-0" />
+            <span>{error}</span>
+          </div>
+        )}
+
+        {loading ? (
+          <div className="h-44 animate-pulse rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]" />
+        ) : tickets.length === 0 ? (
+          <div className="rounded-xl border border-dashed border-[#D8CEBE] px-4 py-8 text-center">
+            <QrCode className="mx-auto h-7 w-7 text-[#8C837A]" />
+            <p className="mt-2 text-sm font-medium text-[#181615]">
+              No digital passes found for this booking.
+            </p>
+          </div>
+        ) : (
+          <>
+            <div className="flex items-center justify-between text-xs text-[#5C554E]">
+              <span className="font-mono tabular-nums">
+                {tickets.length} {tickets.length === 1 ? 'digital pass' : 'digital passes'} issued
+              </span>
+              <button
+                type="button"
+                onClick={() => window.print()}
+                className="inline-flex items-center gap-1 rounded-md border border-[#D8CEBE] bg-white px-2.5 py-1 font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+              >
+                <Printer className="h-3.5 w-3.5" />
+                Print Passes
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              {tickets.map((ticket, index) => {
+                const statusInfo = STATUS_STYLE[ticket.status] || STATUS_STYLE.valid;
+                const event = ticket.event || booking.event;
+
+                return (
+                  <article
+                    key={ticket._id || ticket.ticketCode}
+                    className="overflow-hidden rounded-xl border border-[#E5DDD0] bg-white shadow-xs"
+                  >
+                    <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center sm:justify-between">
+                      <div className="space-y-2">
+                        <div className="flex flex-wrap items-center gap-2">
+                          <StatusBadge tone={statusInfo.tone}>{statusInfo.label}</StatusBadge>
+                          <span className="font-mono text-xs text-[#5C554E]">
+                            Pass {index + 1} of {tickets.length}
+                          </span>
+                        </div>
+
+                        <h3 className="font-display text-lg font-semibold text-[#181615]">
+                          {event?.name}
+                        </h3>
+
+                        <p className="font-mono text-xs text-[#5C554E] tabular-nums">
+                          {formatEventDate(event?.dateTime)}
+                        </p>
+
+                        <div className="flex flex-wrap items-center gap-3 pt-1">
+                          <div>
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+                              Seat
+                            </span>
+                            <span className="font-mono text-sm font-semibold text-[#181615]">
+                              {ticket.seatNumber || 'General'}
+                            </span>
+                          </div>
+                          <div className="border-l border-[#E5DDD0] pl-3">
+                            <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+                              Pass Code
+                            </span>
+                            <span className="font-mono text-sm font-semibold text-[#C84B31]">
+                              {ticket.ticketCode}
+                            </span>
+                          </div>
+                        </div>
+
+                        <div className="flex flex-wrap items-center gap-2 pt-1">
+                          <button
+                            type="button"
+                            onClick={() => handleCopy(ticket._id, ticket.ticketCode)}
+                            className="inline-flex items-center gap-1 rounded border border-[#D8CEBE] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+                          >
+                            {copiedId === ticket._id ? (
+                              <>
+                                <Check className="h-3 w-3 text-[#1E4D3B]" />
+                                Copied
+                              </>
+                            ) : (
+                              <>
+                                <Copy className="h-3 w-3" />
+                                Copy Code
+                              </>
+                            )}
+                          </button>
+
+                          <a
+                            href={ticket.qrCodeDataUrl}
+                            download={`${ticket.ticketCode}.png`}
+                            className="inline-flex items-center gap-1 rounded border border-[#D8CEBE] bg-[#FAF7F2] px-2.5 py-1 text-[11px] font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+                          >
+                            <Download className="h-3 w-3" />
+                            Save QR
+                          </a>
+                        </div>
+                      </div>
+
+                      <div className="flex shrink-0 flex-col items-center rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-2.5">
+                        <img
+                          src={ticket.qrCodeDataUrl}
+                          alt={`QR code for ${ticket.ticketCode}`}
+                          className="h-32 w-32 rounded bg-white p-1"
+                        />
+                        <span className="font-mono mt-1.5 text-[10px] text-[#5C554E]">
+                          SCAN AT GATE
+                        </span>
+                      </div>
+                    </div>
+                  </article>
+                );
+              })}
+            </div>
+          </>
+        )}
+      </div>
+    </Modal>
+  );
+}

@@ -7,6 +7,7 @@ export default function BookingList({
   loading,
   onRequestCancel,
   onOpenReviews,
+  onOpenTickets,
   cancellingId,
 }) {
   if (loading) {
@@ -50,6 +51,7 @@ export default function BookingList({
           booking={booking}
           onRequestCancel={onRequestCancel}
           onOpenReviews={onOpenReviews}
+          onOpenTickets={onOpenTickets}
           isCancelling={cancellingId === booking._id}
         />
       ))}

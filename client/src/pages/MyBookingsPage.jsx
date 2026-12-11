@@ -3,6 +3,7 @@ import { bookingApi } from '../api/bookingApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useWaitlist } from '../hooks/useWaitlist';
 import BookingList from '../components/bookings/BookingList';
+import DigitalTicketsModal from '../components/bookings/DigitalTicketsModal';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
 import Modal from '../components/common/Modal';
 import Toast from '../components/common/Toast';
@@ -13,6 +14,7 @@ export default function MyBookingsPage() {
   const [loading, setLoading] = useState(true);
   const [confirmTarget, setConfirmTarget] = useState(null);
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [ticketsTarget, setTicketsTarget] = useState(null);
   const [cancellingId, setCancellingId] = useState(null);
   const [toast, setToast] = useState(null);
 
@@ -77,6 +79,7 @@ export default function MyBookingsPage() {
         loading={loading}
         onRequestCancel={setConfirmTarget}
         onOpenReviews={setReviewTarget}
+        onOpenTickets={setTicketsTarget}
         cancellingId={cancellingId}
       />
 
@@ -117,6 +120,13 @@ export default function MyBookingsPage() {
         event={reviewTarget}
         isOpen={Boolean(reviewTarget)}
         onClose={() => setReviewTarget(null)}
+      />
+
+      <DigitalTicketsModal
+        key={ticketsTarget?._id || 'tickets-closed'}
+        booking={ticketsTarget}
+        isOpen={Boolean(ticketsTarget)}
+        onClose={() => setTicketsTarget(null)}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />
