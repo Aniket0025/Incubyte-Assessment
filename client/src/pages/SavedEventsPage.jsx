@@ -9,6 +9,7 @@ import EventList from '../components/events/EventList';
 import BookTicketModal from '../components/events/BookTicketModal';
 import JoinWaitlistModal from '../components/waitlist/JoinWaitlistModal';
 import EventReviewsModal from '../components/reviews/EventReviewsModal';
+import ShareEventModal from '../components/events/ShareEventModal';
 import Toast from '../components/common/Toast';
 
 export default function SavedEventsPage() {
@@ -37,6 +38,7 @@ export default function SavedEventsPage() {
   const [waitlistSubmitting, setWaitlistSubmitting] = useState(false);
   const [waitlistError, setWaitlistError] = useState('');
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null);
   const [bookingSubmitting, setBookingSubmitting] = useState(false);
   const [bookingError, setBookingError] = useState('');
   const [toast, setToast] = useState(null);
@@ -179,6 +181,7 @@ export default function SavedEventsPage() {
           setWaitlistTarget(event);
         }}
         onLeaveWaitlist={handleLeaveWaitlist}
+        onShare={setShareTarget}
         onBook={(event) => {
           setBookingError('');
           setSelectedEvent(event);
@@ -228,6 +231,13 @@ export default function SavedEventsPage() {
         isOpen={Boolean(reviewTarget)}
         onClose={() => setReviewTarget(null)}
         onRatingUpdated={updateSavedEventRating}
+      />
+
+      <ShareEventModal
+        key={shareTarget?._id || 'share-closed'}
+        event={shareTarget}
+        isOpen={Boolean(shareTarget)}
+        onClose={() => setShareTarget(null)}
       />
 
       <Toast toast={toast} onDismiss={() => setToast(null)} />

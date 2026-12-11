@@ -121,4 +121,12 @@ describe('EventCard', () => {
     fireEvent.click(leaveBtn);
     expect(onLeaveWaitlist).toHaveBeenCalled();
   });
+
+  it('triggers onShare when the share button is clicked', () => {
+    const onShare = vi.fn();
+    render(<EventCard event={baseEvent} onBook={vi.fn()} onShare={onShare} />);
+
+    fireEvent.click(screen.getByRole('button', { name: /share midnight brass ensemble/i }));
+    expect(onShare).toHaveBeenCalledWith(baseEvent);
+  });
 });

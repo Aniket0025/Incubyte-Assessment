@@ -1,6 +1,7 @@
 import BookTicketModal from './BookTicketModal';
 import JoinWaitlistModal from '../waitlist/JoinWaitlistModal';
 import EventReviewsModal from '../reviews/EventReviewsModal';
+import ShareEventModal from './ShareEventModal';
 import Toast from '../common/Toast';
 
 export default function EventActionModals({ actions }) {
@@ -33,6 +34,13 @@ export default function EventActionModals({ actions }) {
         isOpen={Boolean(actions.reviewTarget)}
         onClose={() => actions.setReviewTarget(null)}
         onRatingUpdated={actions.handleRatingUpdated}
+      />
+
+      <ShareEventModal
+        key={actions.shareTarget?._id || 'share-closed'}
+        event={actions.shareTarget}
+        isOpen={Boolean(actions.shareTarget)}
+        onClose={() => actions.setShareTarget(null)}
       />
 
       <Toast toast={actions.toast} onDismiss={() => actions.setToast(null)} />

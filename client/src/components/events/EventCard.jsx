@@ -1,4 +1,4 @@
-import { BellPlus, BellOff, Bookmark, Calendar, Heart, MapPin, Star, Ticket } from 'lucide-react';
+import { BellPlus, BellOff, Bookmark, Calendar, Heart, MapPin, Share2, Star, Ticket } from 'lucide-react';
 import StatusBadge from '../common/StatusBadge';
 import { formatCurrency, formatEventDate, isEventStarted, isSoldOut } from '../../utils/formatters';
 
@@ -8,6 +8,7 @@ export default function EventCard({
   onOpenReviews,
   onJoinWaitlist,
   onLeaveWaitlist,
+  onShare,
   waitlistEntry = null,
   isFavorited = false,
   isWishlisted = false,
@@ -119,8 +120,19 @@ export default function EventCard({
             </span>
           </div>
 
-          {(onToggleFavorite || onToggleWishlist) && (
+          {(onToggleFavorite || onToggleWishlist || onShare) && (
             <div className="flex items-center gap-1.5">
+              {onShare && (
+                <button
+                  type="button"
+                  onClick={() => onShare(event)}
+                  aria-label={`Share ${event.name}`}
+                  title="Share event"
+                  className="flex h-8 w-8 items-center justify-center rounded-full border border-[#E5DDD0] bg-[#FAF7F2] text-[#5C554E] transition-colors hover:border-[#C84B31]/40 hover:text-[#C84B31]"
+                >
+                  <Share2 className="h-3.5 w-3.5" />
+                </button>
+              )}
               {onToggleWishlist && (
                 <button
                   type="button"

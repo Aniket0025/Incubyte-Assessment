@@ -10,6 +10,7 @@ import {
   ExternalLink,
   Heart,
   MapPin,
+  Share2,
   Star,
   Ticket,
 } from 'lucide-react';
@@ -68,6 +69,7 @@ export default function EventCalendar({
   onOpenReviews,
   onJoinWaitlist,
   onLeaveWaitlist,
+  onShare,
   onBook,
 }) {
   const [mountNow] = useState(() => new Date());
@@ -483,6 +485,17 @@ export default function EventCalendar({
                       </div>
 
                       <div className="flex items-center gap-1">
+                        {onShare && (
+                          <button
+                            type="button"
+                            onClick={() => onShare(event)}
+                            aria-label={`Share ${event.name}`}
+                            title="Share event"
+                            className="rounded-md border border-[#E5DDD0] bg-white p-1.5 text-[#5C554E] transition-colors hover:border-[#C84B31]/40 hover:text-[#C84B31]"
+                          >
+                            <Share2 className="h-3.5 w-3.5" />
+                          </button>
+                        )}
                         {onToggleWishlist && (
                           <button
                             type="button"

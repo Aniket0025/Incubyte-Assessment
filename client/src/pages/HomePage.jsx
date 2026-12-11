@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { Bookmark, CalendarDays, Heart, LayoutGrid } from 'lucide-react';
+import { useSearchParams } from 'react-router-dom';
+import { Bookmark, CalendarDays, Heart, LayoutGrid, Share2, Sparkles, X } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { extractErrorMessage } from '../api/axiosClient';
+import { formatCurrency, formatEventDate, isSoldOut } from '../utils/formatters';
 import { useEventActions } from '../hooks/useEventActions';
 import EventSearchFilter from '../components/events/EventSearchFilter';
 import EventList from '../components/events/EventList';
@@ -25,9 +27,20 @@ export default function HomePage() {
   const [filters, setFilters] = useState(INITIAL_FILTERS);
   const [savedView, setSavedView] = useState('all'); // 'all' | 'wishlist' | 'favorites'
   const [displayMode, setDisplayMode] = useState('grid'); // 'grid' | 'calendar'
+  const [searchParams, setSearchParams] = useSearchParams();
+  const sharedEventParam = searchParams.get('event') || '';
 
   const actions = useEventActions(setEvents);
   const { setToast } = actions;
+
+  const sharedEvent = useMemo(() => {
+    if (!sharedEventParam) return null;
+    return (
+      events.find(
+        (evt) => evt._id === sharedEventParam || evt.eventCode === sharedEventParam
+      ) || null
+    );
+  }, [events, sharedEventParam]);
 
   const fetchUpcoming = useCallback(async () => {
     setLoading(true);
@@ -102,6 +115,62 @@ export default function HomePage() {
         onReset={handleReset}
         isSearching={searching}
       />
+
+      {sharedEvent && (
+        <section
+          aria-label="Shared event spotlight"
+          className="flex flex-col justify-between gap-4 rounded-xl border border-[#C84B31]/35 bg-[#FFF9F6] p-4 shadow-xs sm:flex-row sm:items-center sm:px-5"
+        >
+          <div className="space-y-1">
+            <span className="font-mono inline-flex items-center gap-1.5 text-[11px] font-semibold uppercase tracking-wider text-[#C84B31]">
+              <Sparkles className="h-3.5 w-3.5" />
+              Shared Invitation · {sharedEvent.eventCode}
+            </span>
+            <h2 className="font-display text-xl font-semibold text-[#181615]">
+              {sharedEvent.name}
+            </h2>
+            <p className="font-mono text-xs text-[#5C554E] tabular-nums">
+              {formatEventDate(sharedEvent.dateTime)} &middot; {sharedEvent.venue} &middot;{' '}
+              {formatCurrency(sharedEvent.ticketPrice)} / seat
+            </p>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {!isSoldOut(sharedEvent.seatsAvailable) ? (
+              <button
+                type="button"
+                onClick={() => actions.openBookingModal(sharedEvent)}
+                className="rounded-lg bg-[#C84B31] px-4 py-2 text-xs font-semibold text-white hover:bg-[#A83B24]"
+              >
+                Book Seats
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => actions.openWaitlistModal(sharedEvent)}
+                className="rounded-lg bg-[#181615] px-4 py-2 text-xs font-semibold text-[#FAF7F2] hover:bg-[#B87314]"
+              >
+                Join Waitlist
+              </button>
+            )}
+            <button
+              type="button"
+              onClick={() => actions.setShareTarget(sharedEvent)}
+              className="inline-flex items-center gap-1 rounded-lg border border-[#D8CEBE] bg-white px-3 py-2 text-xs font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+            >
+              <Share2 className="h-3.5 w-3.5" />
+              Share
+            </button>
+            <button
+              type="button"
+              onClick={() => setSearchParams({})}
+              aria-label="Dismiss shared event"
+              className="rounded-lg p-1.5 text-[#5C554E] hover:bg-[#F2EDE4] hover:text-[#181615]"
+            >
+              <X className="h-4 w-4" />
+            </button>
+          </div>
+        </section>
+      )}
 
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2">
@@ -186,6 +255,7 @@ export default function HomePage() {
           onOpenReviews={actions.setReviewTarget}
           onJoinWaitlist={actions.openWaitlistModal}
           onLeaveWaitlist={actions.handleLeaveWaitlist}
+          onShare={actions.setShareTarget}
           onBook={actions.openBookingModal}
         />
       ) : (
@@ -200,6 +270,7 @@ export default function HomePage() {
           onOpenReviews={actions.setReviewTarget}
           onJoinWaitlist={actions.openWaitlistModal}
           onLeaveWaitlist={actions.handleLeaveWaitlist}
+          onShare={actions.setShareTarget}
           onBook={actions.openBookingModal}
         />
       )}

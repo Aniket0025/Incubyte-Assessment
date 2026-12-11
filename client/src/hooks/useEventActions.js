@@ -18,6 +18,7 @@ export function useEventActions(setEvents) {
   const [waitlistError, setWaitlistError] = useState('');
 
   const [reviewTarget, setReviewTarget] = useState(null);
+  const [shareTarget, setShareTarget] = useState(null);
   const [toast, setToast] = useState(null);
 
   const {
@@ -154,6 +155,8 @@ export function useEventActions(setEvents) {
     waitlistError,
     reviewTarget,
     setReviewTarget,
+    shareTarget,
+    setShareTarget,
     toast,
     setToast,
     handleToggleFavorite,

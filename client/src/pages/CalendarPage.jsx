@@ -88,6 +88,7 @@ export default function CalendarPage() {
         onOpenReviews={actions.setReviewTarget}
         onJoinWaitlist={actions.openWaitlistModal}
         onLeaveWaitlist={actions.handleLeaveWaitlist}
+        onShare={actions.setShareTarget}
         onBook={actions.openBookingModal}
       />
 
