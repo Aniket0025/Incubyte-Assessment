@@ -17,6 +17,10 @@ const bookingSchema = new mongoose.Schema(
       required: true,
       min: [1, 'At least 1 ticket must be booked'],
     },
+    seatNumbers: {
+      type: [String],
+      default: [],
+    },
     totalPrice: {
       type: Number,
       required: true,

@@ -1,4 +1,5 @@
 const Event = require('../models/Event');
+const { generateSeatMap } = require('../utils/seatMap.util');
 
 const escapeRegex = (value) => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 
@@ -116,35 +117,82 @@ class EventRepository {
 
   /**
    * Atomically decrement seatsAvailable only if enough seats remain and event has not started.
+   * Also assigns next available seat labels so quantity bookings stay consistent with seat maps.
    * @param {string} id
    * @param {number} tickets
    * @param {Date} now
    * @returns {Promise<object|null>}
    */
   async decrementSeatsIfAvailable(id, tickets, now = new Date()) {
-    return Event.findOneAndUpdate(
+    const current = await Event.findById(id);
+    if (!current || new Date(current.dateTime) <= now || current.seatsAvailable < tickets) {
+      return null;
+    }
+
+    const totalSeats = current.seatsAvailable + (current.bookedSeats?.length || 0);
+    const assignedSeats = generateSeatMap(totalSeats, current.bookedSeats || [])
+      .filter((seat) => seat.status === 'available')
+      .slice(0, tickets)
+      .map((seat) => seat.seatNumber);
+
+    const updated = await Event.findOneAndUpdate(
       {
         _id: id,
         dateTime: { $gt: now },
         seatsAvailable: { $gte: tickets },
+        ...(assignedSeats.length === tickets ? { bookedSeats: { $nin: assignedSeats } } : {}),
       },
-      { $inc: { seatsAvailable: -tickets } },
+      {
+        $inc: { seatsAvailable: -tickets },
+        ...(assignedSeats.length === tickets
+          ? { $addToSet: { bookedSeats: { $each: assignedSeats } } }
+          : {}),
+      },
+      { returnDocument: 'after' }
+    );
+
+    if (updated && assignedSeats.length === tickets) {
+      updated._assignedSeatNumbers = assignedSeats;
+    }
+    return updated;
+  }
+
+  /**
+   * Atomically reserve a specific list of seat numbers for an event.
+   * @param {string} id
+   * @param {string[]} seatNumbers
+   * @param {Date} now
+   * @returns {Promise<object|null>}
+   */
+  async reserveSpecificSeats(id, seatNumbers, now = new Date()) {
+    return Event.findOneAndUpdate(
+      {
+        _id: id,
+        dateTime: { $gt: now },
+        seatsAvailable: { $gte: seatNumbers.length },
+        bookedSeats: { $nin: seatNumbers },
+      },
+      {
+        $inc: { seatsAvailable: -seatNumbers.length },
+        $addToSet: { bookedSeats: { $each: seatNumbers } },
+      },
       { returnDocument: 'after' }
     );
   }
 
   /**
-   * Atomically increment seatsAvailable for an event.
+   * Atomically increment seatsAvailable for an event and release specific seat labels if provided.
    * @param {string} id
    * @param {number} seats
+   * @param {string[]} [seatNumbersToRelease]
    * @returns {Promise<object|null>}
    */
-  async incrementSeats(id, seats) {
-    return Event.findByIdAndUpdate(
-      id,
-      { $inc: { seatsAvailable: seats } },
-      { returnDocument: 'after' }
-    );
+  async incrementSeats(id, seats, seatNumbersToRelease = []) {
+    const update = { $inc: { seatsAvailable: seats } };
+    if (Array.isArray(seatNumbersToRelease) && seatNumbersToRelease.length > 0) {
+      update.$pull = { bookedSeats: { $in: seatNumbersToRelease } };
+    }
+    return Event.findByIdAndUpdate(id, update, { returnDocument: 'after' });
   }
 
   /**

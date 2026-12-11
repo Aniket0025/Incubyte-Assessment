@@ -32,6 +32,7 @@ router.put(
 );
 router.delete('/:id', authorizeRoles('admin'), eventController.deleteEvent);
 
+router.get('/:id/seats', bookingController.getEventSeatMap);
 router.post('/:id/book', validate(validateBookTicketsBody), bookingController.bookTickets);
 router.post(
   '/:id/add-seats',

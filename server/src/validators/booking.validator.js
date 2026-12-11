@@ -1,10 +1,29 @@
 const AppError = require('../utils/AppError');
 
 /**
- * Validate ticket booking request payload.
+ * Validate ticket booking request payload (supports quantity-only or explicit seatNumbers).
  */
 const validateBookTicketsBody = (body) => {
-  const { tickets } = body || {};
+  const { tickets, seatNumbers } = body || {};
+
+  if (seatNumbers !== undefined) {
+    if (!Array.isArray(seatNumbers) || seatNumbers.length === 0) {
+      throw new AppError('seatNumbers must be a non-empty array of seat labels', 400);
+    }
+    const invalidSeat = seatNumbers.some(
+      (seat) => typeof seat !== 'string' || seat.trim().length === 0
+    );
+    if (invalidSeat) {
+      throw new AppError('Every seatNumber must be a non-empty string', 400);
+    }
+    if (tickets !== undefined) {
+      if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets !== seatNumbers.length) {
+        throw new AppError('tickets count must match the number of selected seatNumbers', 400);
+      }
+    }
+    return;
+  }
+
   if (typeof tickets !== 'number' || !Number.isInteger(tickets) || tickets < 1) {
     throw new AppError('tickets must be a whole number of at least 1', 400);
   }

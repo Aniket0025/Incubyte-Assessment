@@ -1,7 +1,8 @@
 const AppError = require('../utils/AppError');
+const { generateSeatMap, getValidSeatSet } = require('../utils/seatMap.util');
 
 /**
- * Business logic for ticket bookings, seat replenishment, and cancellations.
+ * Business logic for ticket bookings, seat selection, seat replenishment, and cancellations.
  */
 class BookingService {
   /**
@@ -27,14 +28,73 @@ class BookingService {
   }
 
   /**
-   * Book tickets for an upcoming event and store a price-locked booking record.
+   * Normalize and validate selected seat numbers (uniqueness and non-empty strings).
+   * @param {string[]} seatNumbers
+   * @returns {string[]}
+   */
+  normalizeSeatNumbers(seatNumbers) {
+    if (!Array.isArray(seatNumbers) || seatNumbers.length === 0) {
+      throw new AppError('seatNumbers must be a non-empty array', 400);
+    }
+    const normalized = seatNumbers.map((seat) => {
+      if (typeof seat !== 'string' || !seat.trim()) {
+        throw new AppError('Invalid seat label', 400);
+      }
+      return seat.trim().toUpperCase();
+    });
+
+    if (new Set(normalized).size !== normalized.length) {
+      throw new AppError('Duplicate seat numbers cannot be selected', 400);
+    }
+    return normalized;
+  }
+
+  /**
+   * Retrieve the live seat map for an event.
+   * @param {string} eventId
+   */
+  async getEventSeatMap(eventId) {
+    const event = await this.eventRepository.findById(eventId);
+    if (!event) {
+      throw new AppError('Event not found', 404);
+    }
+
+    const bookedSeats = (event.bookedSeats || []).map((s) => s.toUpperCase());
+    const totalSeats = event.seatsAvailable + bookedSeats.length;
+    const seats = generateSeatMap(totalSeats, bookedSeats);
+
+    return {
+      eventId: event._id.toString(),
+      eventCode: event.eventCode,
+      name: event.name,
+      totalSeats,
+      seatsAvailable: event.seatsAvailable,
+      bookedSeats,
+      seats,
+    };
+  }
+
+  /**
+   * Book tickets for an upcoming event (supports quantity-based or explicit seatNumbers selection).
    * @param {string} userId
    * @param {string} eventId
-   * @param {number} tickets
+   * @param {number} [tickets]
+   * @param {string[]} [seatNumbers]
    * @returns {Promise<object>}
    */
-  async bookTickets(userId, eventId, tickets) {
-    this.assertPositiveInteger(tickets, 'tickets');
+  async bookTickets(userId, eventId, tickets, seatNumbers) {
+    let normalizedSeats = null;
+    let ticketCount = tickets;
+
+    if (seatNumbers !== undefined) {
+      normalizedSeats = this.normalizeSeatNumbers(seatNumbers);
+      if (tickets !== undefined && tickets !== normalizedSeats.length) {
+        throw new AppError('tickets count must match selected seatNumbers', 400);
+      }
+      ticketCount = normalizedSeats.length;
+    } else {
+      this.assertPositiveInteger(ticketCount, 'tickets');
+    }
 
     const event = await this.eventRepository.findById(eventId);
     if (!event) {
@@ -46,32 +106,57 @@ class BookingService {
       throw new AppError('Cannot book tickets for an event that has already started', 400);
     }
 
-    const updatedEvent = await this.eventRepository.decrementSeatsIfAvailable(
-      eventId,
-      tickets,
-      now
-    );
-    if (!updatedEvent) {
-      throw new AppError('Not enough seats available for this booking', 409);
+    if (normalizedSeats) {
+      const totalCapacity = event.seatsAvailable + (event.bookedSeats?.length || 0);
+      const validSet = getValidSeatSet(totalCapacity);
+      const invalidSeat = normalizedSeats.find((seat) => !validSet.has(seat));
+      if (invalidSeat) {
+        throw new AppError(`Seat "${invalidSeat}" does not exist for this event`, 400);
+      }
     }
 
+    const updatedEvent = normalizedSeats
+      ? await this.eventRepository.reserveSpecificSeats(eventId, normalizedSeats, now)
+      : await this.eventRepository.decrementSeatsIfAvailable(eventId, ticketCount, now);
+
+    if (!updatedEvent) {
+      throw new AppError(
+        normalizedSeats
+          ? 'One or more selected seats are already booked or unavailable'
+          : 'Not enough seats available for this booking',
+        409
+      );
+    }
+
+    const reservedSeats = normalizedSeats || updatedEvent._assignedSeatNumbers || [];
+
     try {
-      const totalPrice = Number((event.ticketPrice * tickets).toFixed(2));
-      const booking = await this.bookingRepository.create({
+      const totalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
+      const bookingPayload = {
         user: userId,
         event: eventId,
-        tickets,
+        tickets: ticketCount,
         totalPrice,
         bookedAt: new Date(),
         status: 'confirmed',
-      });
+      };
+
+      if (reservedSeats.length > 0) {
+        bookingPayload.seatNumbers = reservedSeats;
+      }
+
+      const booking = await this.bookingRepository.create(bookingPayload);
       if (this.waitlistService) {
         await this.waitlistService.markFulfilledIfWaitlisted(userId, eventId);
       }
       return booking;
     } catch (error) {
-      // Roll back seat decrement if creating the booking document fails.
-      await this.eventRepository.incrementSeats(eventId, tickets);
+      // Roll back seat decrement and seat labels if creating the booking document fails.
+      if (reservedSeats.length > 0) {
+        await this.eventRepository.incrementSeats(eventId, ticketCount, reservedSeats);
+      } else {
+        await this.eventRepository.incrementSeats(eventId, ticketCount);
+      }
       throw error;
     }
   }
@@ -141,7 +226,10 @@ class BookingService {
     }
 
     const eventId = booking.event._id ? booking.event._id.toString() : booking.event.toString();
-    const updatedEvent = await this.eventRepository.incrementSeats(eventId, booking.tickets);
+    const hasSeatNumbers = Array.isArray(booking.seatNumbers) && booking.seatNumbers.length > 0;
+    const updatedEvent = hasSeatNumbers
+      ? await this.eventRepository.incrementSeats(eventId, booking.tickets, booking.seatNumbers)
+      : await this.eventRepository.incrementSeats(eventId, booking.tickets);
 
     if (this.waitlistService && updatedEvent) {
       await this.waitlistService.notifyAvailableSeats(updatedEvent);

@@ -39,6 +39,10 @@ const eventSchema = new mongoose.Schema(
       required: [true, 'Seats available is required'],
       min: [0, 'Seats available cannot be negative'],
     },
+    bookedSeats: {
+      type: [String],
+      default: [],
+    },
     averageRating: {
       type: Number,
       default: 0,

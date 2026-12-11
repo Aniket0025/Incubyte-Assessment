@@ -22,9 +22,15 @@ const bookTickets = asyncHandler(async (req, res) => {
   const booking = await bookingService.bookTickets(
     req.user.userId,
     req.params.id,
-    req.body.tickets
+    req.body.tickets,
+    req.body.seatNumbers
   );
   res.status(201).json({ success: true, data: booking });
+});
+
+const getEventSeatMap = asyncHandler(async (req, res) => {
+  const seatMap = await bookingService.getEventSeatMap(req.params.id);
+  res.status(200).json({ success: true, data: seatMap });
 });
 
 const addSeats = asyncHandler(async (req, res) => {
@@ -44,6 +50,7 @@ const cancelBooking = asyncHandler(async (req, res) => {
 
 module.exports = {
   bookTickets,
+  getEventSeatMap,
   addSeats,
   getMyBookings,
   cancelBooking,
