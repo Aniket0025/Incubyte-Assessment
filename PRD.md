@@ -90,7 +90,17 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 
 ---
 
-### 3.5 Mandatory Business Rules
+### 3.5 Event Reviews & Ratings (Protected)
+| Endpoint | Method | Access | Description |
+| --- | --- | --- | --- |
+| `/api/events/:id/reviews` | `GET` | Authenticated | Retrieve reviews, average rating, and 5-star breakdown for an event. |
+| `/api/events/:id/reviews` | `POST` | Authenticated | Submit a review (`1–5` rating, optional `title`, `comment`; max 1 per user per event). |
+| `/api/reviews/:reviewId` | `PUT` | Author | Edit an existing review authored by the user. |
+| `/api/reviews/:reviewId` | `DELETE` | Author / Admin | Delete a review and recalculate event rating aggregates. |
+
+---
+
+### 3.6 Mandatory Business Rules
 1. **Unique Event Code**:
    - No two events may share `eventCode` (case-normalized or exact trimmed uniqueness enforced in service + DB unique index).
    - Creating or updating an event with an existing `eventCode` must fail with `409 Conflict` and a clear error message.
@@ -128,7 +138,10 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 4. **Wishlist & Favorites (`/saved`)**
    - Heart (`favorites`) and Bookmark (`wishlist`) toggles on every `EventCard` + quick filters on Dashboard.
    - Dedicated **Wishlist & Favorites** page (`/saved`) with tabs, live counts, direct booking modal, and empty states.
-5. **Admin Console (`/admin`)**
+5. **Event Reviews & Ratings Modal (`EventReviewsModal`)**
+   - Accessible from every `EventCard` (rating summary pill) and `BookingCard` ("Rate & Review").
+   - Displays 5-star rating breakdown, interactive 1–5 star selector, edit/delete for review authors, and Admin moderation delete.
+6. **Admin Console (`/admin`)**
    - Protected by `AdminRoute`.
    - View all events (including seat counts and quick actions).
    - Create Event modal/form, Edit Event modal/form, Delete Event confirmation, and **Add Seats** modal/control.
