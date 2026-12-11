@@ -9,11 +9,13 @@ class BookingService {
    * @param {import('../repositories/booking.repository')} bookingRepository
    * @param {import('../repositories/event.repository')} eventRepository
    * @param {import('./waitlist.service')} [waitlistService]
+   * @param {import('./ticket.service')} [ticketService]
    */
-  constructor(bookingRepository, eventRepository, waitlistService = null) {
+  constructor(bookingRepository, eventRepository, waitlistService = null, ticketService = null) {
     this.bookingRepository = bookingRepository;
     this.eventRepository = eventRepository;
     this.waitlistService = waitlistService;
+    this.ticketService = ticketService;
   }
 
   /**
@@ -146,6 +148,9 @@ class BookingService {
       }
 
       const booking = await this.bookingRepository.create(bookingPayload);
+      if (this.ticketService) {
+        await this.ticketService.issueTicketsForBooking(booking, event, userId);
+      }
       if (this.waitlistService) {
         await this.waitlistService.markFulfilledIfWaitlisted(userId, eventId);
       }
@@ -220,9 +225,17 @@ class BookingService {
       throw new AppError('Cannot cancel a booking after the event has started', 400);
     }
 
+    if (this.ticketService) {
+      await this.ticketService.ensureNoCheckedInTickets(bookingId);
+    }
+
     const cancelledBooking = await this.bookingRepository.markCancelledIfConfirmed(bookingId);
     if (!cancelledBooking) {
       throw new AppError('Booking has already been cancelled', 409);
+    }
+
+    if (this.ticketService) {
+      await this.ticketService.cancelTicketsForBooking(bookingId);
     }
 
     const eventId = booking.event._id ? booking.event._id.toString() : booking.event.toString();

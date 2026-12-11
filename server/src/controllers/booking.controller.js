@@ -3,19 +3,24 @@ const BookingRepository = require('../repositories/booking.repository');
 const EventRepository = require('../repositories/event.repository');
 const WaitlistRepository = require('../repositories/waitlist.repository');
 const NotificationRepository = require('../repositories/notification.repository');
+const TicketRepository = require('../repositories/ticket.repository');
 const WaitlistService = require('../services/waitlist.service');
+const TicketService = require('../services/ticket.service');
 const BookingService = require('../services/booking.service');
 
+const bookingRepository = new BookingRepository();
 const eventRepository = new EventRepository();
 const waitlistService = new WaitlistService(
   new WaitlistRepository(),
   new NotificationRepository(),
   eventRepository
 );
+const ticketService = new TicketService(new TicketRepository(), bookingRepository);
 const bookingService = new BookingService(
-  new BookingRepository(),
+  bookingRepository,
   eventRepository,
-  waitlistService
+  waitlistService,
+  ticketService
 );
 
 const bookTickets = asyncHandler(async (req, res) => {

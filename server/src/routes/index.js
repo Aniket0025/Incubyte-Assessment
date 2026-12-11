@@ -6,6 +6,7 @@ const preferenceRoutes = require('./preference.routes');
 const reviewRoutes = require('./review.routes');
 const waitlistRoutes = require('./waitlist.routes');
 const notificationRoutes = require('./notification.routes');
+const ticketRoutes = require('./ticket.routes');
 
 const router = express.Router();
 
@@ -20,5 +21,6 @@ router.use('/preferences', preferenceRoutes);
 router.use('/reviews', reviewRoutes);
 router.use('/waitlist', waitlistRoutes);
 router.use('/notifications', notificationRoutes);
+router.use('/tickets', ticketRoutes);
 
 module.exports = router;
