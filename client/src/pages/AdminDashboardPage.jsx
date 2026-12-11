@@ -1,8 +1,10 @@
 import { useCallback, useEffect, useState } from 'react';
-import { Plus } from 'lucide-react';
+import { Plus, BarChart3, CalendarRange, QrCode } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
+import { analyticsApi } from '../api/analyticsApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useWaitlist } from '../hooks/useWaitlist';
+import AdminAnalyticsSection from '../components/admin/AdminAnalyticsSection';
 import AdminEventTable from '../components/admin/AdminEventTable';
 import EventFormModal from '../components/admin/EventFormModal';
 import AddSeatsModal from '../components/admin/AddSeatsModal';
@@ -13,8 +15,13 @@ import Toast from '../components/common/Toast';
 
 export default function AdminDashboardPage() {
   const { refreshWaitlistAndNotifications } = useWaitlist();
+  const [activeTab, setActiveTab] = useState('analytics'); // 'analytics' | 'inventory' | 'verifier'
+
   const [events, setEvents] = useState([]);
   const [loading, setLoading] = useState(true);
+
+  const [analytics, setAnalytics] = useState(null);
+  const [analyticsLoading, setAnalyticsLoading] = useState(true);
 
   const [formOpen, setFormOpen] = useState(false);
   const [editingEvent, setEditingEvent] = useState(null);
@@ -31,6 +38,21 @@ export default function AdminDashboardPage() {
 
   const [toast, setToast] = useState(null);
 
+  const loadAnalytics = useCallback(async () => {
+    setAnalyticsLoading(true);
+    try {
+      const data = await analyticsApi.getAdminAnalytics();
+      setAnalytics(data);
+    } catch (error) {
+      setToast({
+        type: 'error',
+        message: extractErrorMessage(error, 'Failed to load analytics'),
+      });
+    } finally {
+      setAnalyticsLoading(false);
+    }
+  }, []);
+
   const loadEvents = useCallback(async () => {
     setLoading(true);
     try {
@@ -45,7 +67,8 @@ export default function AdminDashboardPage() {
 
   useEffect(() => {
     loadEvents();
-  }, [loadEvents]);
+    loadAnalytics();
+  }, [loadEvents, loadAnalytics]);
 
   const handleSaveEvent = async (payload) => {
     setFormError('');
@@ -62,6 +85,7 @@ export default function AdminDashboardPage() {
       }
       setFormOpen(false);
       setEditingEvent(null);
+      loadAnalytics();
     } catch (error) {
       setFormError(extractErrorMessage(error, 'Could not save event'));
     } finally {
@@ -76,6 +100,7 @@ export default function AdminDashboardPage() {
       const updated = await eventApi.addSeats(eventId, seats);
       setEvents((prev) => prev.map((e) => (e._id === updated._id ? updated : e)));
       await refreshWaitlistAndNotifications();
+      loadAnalytics();
       setSeatsTarget(null);
       setToast({
         type: 'success',
@@ -95,6 +120,7 @@ export default function AdminDashboardPage() {
       await eventApi.remove(deleteTarget._id);
       setEvents((prev) => prev.filter((e) => e._id !== deleteTarget._id));
       setDeleteTarget(null);
+      loadAnalytics();
       setToast({ type: 'success', message: 'Event removed from box office.' });
     } catch (error) {
       setToast({ type: 'error', message: extractErrorMessage(error, 'Failed to delete event') });
@@ -114,10 +140,10 @@ export default function AdminDashboardPage() {
             Admin Studio
           </p>
           <h1 className="font-display mt-1.5 text-3xl font-semibold tracking-tight text-[#181615]">
-            Event &amp; Inventory Management
+            Box Office Analytics &amp; Operations
           </h1>
           <p className="mt-1 text-sm text-[#5C554E]">
-            Publish performances, edit schedules, remove listings, and replenish seats.
+            Monitor revenue and occupancy, manage event inventory, and verify gate passes.
           </p>
         </div>
 
@@ -135,53 +161,106 @@ export default function AdminDashboardPage() {
         </button>
       </section>
 
-      <div className="grid gap-4 sm:grid-cols-3">
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-            Total Listings
-          </p>
-          <p className="font-mono mt-2 text-3xl font-semibold text-[#181615] tabular-nums">
-            {events.length}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-            Available Seats
-          </p>
-          <p className="font-mono mt-2 text-3xl font-semibold text-[#1E4D3B] tabular-nums">
-            {totalSeats}
-          </p>
-        </div>
-        <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
-          <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-            Sold Out Shows
-          </p>
-          <p className="font-mono mt-2 text-3xl font-semibold text-[#9E2A2B] tabular-nums">
-            {soldOutCount}
-          </p>
-        </div>
+      {/* Studio Navigation Tabs */}
+      <div className="flex flex-wrap gap-2 border-b border-[#E5DDD0] pb-4">
+        <button
+          type="button"
+          onClick={() => setActiveTab('analytics')}
+          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+            activeTab === 'analytics'
+              ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+          }`}
+        >
+          <BarChart3 className="h-4 w-4" />
+          Analytics Overview
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('inventory')}
+          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+            activeTab === 'inventory'
+              ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+          }`}
+        >
+          <CalendarRange className="h-4 w-4" />
+          Events &amp; Inventory ({events.length})
+        </button>
+        <button
+          type="button"
+          onClick={() => setActiveTab('verifier')}
+          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+            activeTab === 'verifier'
+              ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
+              : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
+          }`}
+        >
+          <QrCode className="h-4 w-4" />
+          Gate QR Verifier
+        </button>
       </div>
 
-      <TicketVerifierPanel />
-
-      {loading ? (
-        <div className="h-56 animate-pulse rounded-xl border border-[#E5DDD0] bg-white" />
-      ) : (
-        <AdminEventTable
-          events={events}
-          onEdit={(event) => {
-            setEditingEvent(event);
-            setFormError('');
-            setFormOpen(true);
-          }}
-          onAddSeats={(event) => {
-            setSeatsError('');
-            setSeatsTarget(event);
-          }}
-          onViewWaitlist={setWaitlistTarget}
-          onDelete={setDeleteTarget}
+      {activeTab === 'analytics' && (
+        <AdminAnalyticsSection
+          analytics={analytics}
+          loading={analyticsLoading}
+          onRefresh={loadAnalytics}
+          refreshing={analyticsLoading}
         />
       )}
+
+      {activeTab === 'inventory' && (
+        <div className="space-y-6">
+          <div className="grid gap-4 sm:grid-cols-3">
+            <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
+                Total Listings
+              </p>
+              <p className="font-mono mt-2 text-3xl font-semibold text-[#181615] tabular-nums">
+                {events.length}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
+                Available Seats
+              </p>
+              <p className="font-mono mt-2 text-3xl font-semibold text-[#1E4D3B] tabular-nums">
+                {totalSeats}
+              </p>
+            </div>
+            <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
+              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
+                Sold Out Shows
+              </p>
+              <p className="font-mono mt-2 text-3xl font-semibold text-[#9E2A2B] tabular-nums">
+                {soldOutCount}
+              </p>
+            </div>
+          </div>
+
+          {loading ? (
+            <div className="h-56 animate-pulse rounded-xl border border-[#E5DDD0] bg-white" />
+          ) : (
+            <AdminEventTable
+              events={events}
+              onEdit={(event) => {
+                setEditingEvent(event);
+                setFormError('');
+                setFormOpen(true);
+              }}
+              onAddSeats={(event) => {
+                setSeatsError('');
+                setSeatsTarget(event);
+              }}
+              onViewWaitlist={setWaitlistTarget}
+              onDelete={setDeleteTarget}
+            />
+          )}
+        </div>
+      )}
+
+      {activeTab === 'verifier' && <TicketVerifierPanel />}
 
       <EventFormModal
         key={editingEvent?._id || (formOpen ? 'create' : 'closed')}
