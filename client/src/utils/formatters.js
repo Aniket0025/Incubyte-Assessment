@@ -51,3 +51,12 @@ export const toDateTimeLocalInput = (isoDate) => {
   const pad = (n) => String(n).padStart(2, '0');
   return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
 };
+
+export const getCapacityMetrics = (event) => {
+  const booked = Array.isArray(event?.bookedSeats) ? event.bookedSeats.length : 0;
+  const open = Number(event?.seatsAvailable || 0);
+  const total = booked + open;
+  const fillPct = total > 0 ? Math.round((booked / total) * 100) : 0;
+  const unsoldValue = Number((open * Number(event?.ticketPrice || 0)).toFixed(2));
+  return { booked, open, total, fillPct, unsoldValue };
+};

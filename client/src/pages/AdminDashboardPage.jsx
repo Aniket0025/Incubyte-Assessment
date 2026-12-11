@@ -1,14 +1,14 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Plus, BarChart3, CalendarRange, QrCode, Search, Tag } from 'lucide-react';
+import { Plus, BarChart3, CalendarRange, QrCode, Tag } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
 import { analyticsApi } from '../api/analyticsApi';
 import { extractErrorMessage } from '../api/axiosClient';
-import { isEventStarted } from '../utils/formatters';
 import { useWaitlist } from '../hooks/useWaitlist';
 import AdminAnalyticsSection from '../components/admin/AdminAnalyticsSection';
 import AdminCouponSection from '../components/admin/AdminCouponSection';
-import AdminEventTable from '../components/admin/AdminEventTable';
+import AdminInventorySection from '../components/admin/AdminInventorySection';
+import AdminSeatMapModal from '../components/admin/AdminSeatMapModal';
 import EventFormModal from '../components/admin/EventFormModal';
 import AddSeatsModal from '../components/admin/AddSeatsModal';
 import EventWaitlistModal from '../components/admin/EventWaitlistModal';
@@ -41,13 +41,11 @@ export default function AdminDashboardPage() {
   const [seatsTarget, setSeatsTarget] = useState(null);
   const [seatsSubmitting, setSeatsSubmitting] = useState(false);
   const [seatsError, setSeatsError] = useState('');
+  const [seatInspectTarget, setSeatInspectTarget] = useState(null);
   const [waitlistTarget, setWaitlistTarget] = useState(null);
 
   const [deleteTarget, setDeleteTarget] = useState(null);
   const [deleting, setDeleting] = useState(false);
-
-  const [inventorySearch, setInventorySearch] = useState('');
-  const [inventoryStatusFilter, setInventoryStatusFilter] = useState('all');
 
   const [toast, setToast] = useState(null);
 
@@ -141,35 +139,6 @@ export default function AdminDashboardPage() {
       setDeleting(false);
     }
   };
-
-  const totalSeats = events.reduce((sum, evt) => sum + (evt.seatsAvailable || 0), 0);
-  const soldOutCount = events.filter((evt) => evt.seatsAvailable === 0).length;
-
-  const filteredEvents = useMemo(() => {
-    const query = inventorySearch.trim().toLowerCase();
-    return events.filter((evt) => {
-      if (query) {
-        const matchesQuery =
-          evt.name?.toLowerCase().includes(query) ||
-          evt.eventCode?.toLowerCase().includes(query) ||
-          evt.venue?.toLowerCase().includes(query) ||
-          evt.category?.toLowerCase().includes(query);
-        if (!matchesQuery) return false;
-      }
-
-      const ended = isEventStarted(evt.dateTime);
-      if (inventoryStatusFilter === 'upcoming') {
-        return !ended;
-      }
-      if (inventoryStatusFilter === 'soldout') {
-        return !ended && evt.seatsAvailable === 0;
-      }
-      if (inventoryStatusFilter === 'past') {
-        return ended;
-      }
-      return true;
-    });
-  }, [events, inventorySearch, inventoryStatusFilter]);
 
   const TAB_HEADER = {
     analytics: {
@@ -290,89 +259,23 @@ export default function AdminDashboardPage() {
       )}
 
       {activeTab === 'inventory' && (
-        <div className="space-y-6">
-          <div className="grid gap-4 sm:grid-cols-3">
-            <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-                Total Listings
-              </p>
-              <p className="font-mono mt-2 text-3xl font-semibold text-[#181615] tabular-nums">
-                {events.length}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-                Available Seats
-              </p>
-              <p className="font-mono mt-2 text-3xl font-semibold text-[#1E4D3B] tabular-nums">
-                {totalSeats}
-              </p>
-            </div>
-            <div className="rounded-xl border border-[#E5DDD0] bg-white p-5">
-              <p className="text-xs font-semibold uppercase tracking-wider text-[#5C554E]">
-                Sold Out Shows
-              </p>
-              <p className="font-mono mt-2 text-3xl font-semibold text-[#9E2A2B] tabular-nums">
-                {soldOutCount}
-              </p>
-            </div>
-          </div>
-
-          <div className="flex flex-col gap-3 rounded-xl border border-[#E5DDD0] bg-[#F2EDE4]/70 p-4 sm:flex-row sm:items-center sm:justify-between">
-            <div className="relative flex-1 sm:max-w-xs">
-              <Search className="pointer-events-none absolute top-1/2 left-3 h-3.5 w-3.5 -translate-y-1/2 text-[#8C837A]" />
-              <input
-                type="text"
-                value={inventorySearch}
-                onChange={(e) => setInventorySearch(e.target.value)}
-                placeholder="Search code, title, venue..."
-                aria-label="Filter inventory"
-                className="w-full rounded-lg border border-[#D8CEBE] bg-white py-2 pr-3 pl-8.5 text-sm text-[#181615] focus:border-[#C84B31] focus:outline-none"
-              />
-            </div>
-
-            <div className="flex flex-wrap gap-2">
-              {[
-                { id: 'all', label: 'All' },
-                { id: 'upcoming', label: 'Upcoming' },
-                { id: 'soldout', label: 'Sold Out' },
-                { id: 'past', label: 'Ended' },
-              ].map((pill) => (
-                <button
-                  key={pill.id}
-                  type="button"
-                  onClick={() => setInventoryStatusFilter(pill.id)}
-                  className={`rounded-full border px-3 py-1 text-xs font-semibold transition-colors ${
-                    inventoryStatusFilter === pill.id
-                      ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
-                      : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
-                  }`}
-                >
-                  {pill.label}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {loading ? (
-            <div className="h-56 animate-pulse rounded-xl border border-[#E5DDD0] bg-white" />
-          ) : (
-            <AdminEventTable
-              events={filteredEvents}
-              onEdit={(event) => {
-                setEditingEvent(event);
-                setFormError('');
-                setFormOpen(true);
-              }}
-              onAddSeats={(event) => {
-                setSeatsError('');
-                setSeatsTarget(event);
-              }}
-              onViewWaitlist={setWaitlistTarget}
-              onDelete={setDeleteTarget}
-            />
-          )}
-        </div>
+        <AdminInventorySection
+          events={events}
+          loading={loading}
+          onRefresh={loadEvents}
+          onEdit={(event) => {
+            setEditingEvent(event);
+            setFormError('');
+            setFormOpen(true);
+          }}
+          onAddSeats={(event) => {
+            setSeatsError('');
+            setSeatsTarget(event);
+          }}
+          onViewWaitlist={setWaitlistTarget}
+          onInspectSeats={setSeatInspectTarget}
+          onDelete={setDeleteTarget}
+        />
       )}
 
       {activeTab === 'verifier' && <TicketVerifierPanel />}
@@ -404,6 +307,17 @@ export default function AdminDashboardPage() {
         event={waitlistTarget}
         isOpen={Boolean(waitlistTarget)}
         onClose={() => setWaitlistTarget(null)}
+      />
+
+      <AdminSeatMapModal
+        key={seatInspectTarget?._id || 'admin-seatmap-closed'}
+        event={seatInspectTarget}
+        isOpen={Boolean(seatInspectTarget)}
+        onClose={() => setSeatInspectTarget(null)}
+        onAddSeats={(event) => {
+          setSeatsError('');
+          setSeatsTarget(event);
+        }}
       />
 
       <Modal
