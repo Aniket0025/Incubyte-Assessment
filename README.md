@@ -26,6 +26,7 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 - **Event Reviews & Ratings**: Patrons can rate events (`1–5` stars), write headlines/comments (one review per user per event), edit or delete their own reviews, view 5-star rating breakdowns, and see live `averageRating` & `reviewCount` totals on event cards (with Admin moderation support).
 - **Waitlist & Seat Notifications (`/waitlist`)**: When an upcoming event sells out (`seatsAvailable === 0`), patrons can join a FIFO waitlist (`Join Waitlist`), track queue position, leave at any time, receive automatic in-app seat alerts when an Admin adds seats or another patron cancels a booking, and book immediately from their alert or waitlist queue (Admin Studio also includes live queue inspection).
 - **Interactive Seat Selection**: Patrons can inspect a live row-and-seat floor map (`GET /api/events/:id/seats`) inside the booking modal, select specific seat numbers (`A1`, `B3`, etc.) or use quick-quantity mode, see conflict-free atomic seat reservation, view booked seat labels in **My Bookings**, and release those exact seat labels on cancellation.
+- **QR Code Digital Tickets & Admin Verification**: Every confirmed booking generates one unique digital pass per ticket (`ticketCode`, HMAC-SHA256 signed `qrToken`, and PNG QR code Data URL). Patrons can view, copy, download, or print passes from **My Bookings**; Admins can validate and check in passes via **Gate QR Ticket Verifier** (`POST /api/tickets/verify`), preventing ticket reuse or entry with cancelled passes.
 
 ---
 
@@ -52,16 +53,16 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 │   │   ├── config/             # Centralized dotenv validation & Mongoose connection
 │   │   ├── controllers/        # Thin HTTP request/response handlers
 │   │   ├── middlewares/        # JWT auth, Admin role guard, validation, error handler
-│   │   ├── models/             # Mongoose schemas (User, Event, Booking, Review, WaitlistEntry, Notification)
+│   │   ├── models/             # Mongoose schemas (User, Event, Booking, Review, WaitlistEntry, Notification, Ticket)
 │   │   ├── repositories/       # Data access & atomic MongoDB operations
-│   │   ├── routes/             # /api/auth, /api/events, /api/bookings, /api/preferences, /api/reviews, /api/waitlist, /api/notifications
+│   │   ├── routes/             # /api/auth, /api/events, /api/bookings, /api/preferences, /api/reviews, /api/waitlist, /api/notifications, /api/tickets
 │   │   ├── scripts/            # Env-driven seed script (`npm run seed`)
 │   │   ├── services/           # Pure business rules
 │   │   ├── utils/              # AppError, asyncHandler, token.util
 │   │   └── validators/         # Payload validation
 │   └── tests/
 │       ├── setup/              # Jest globalSetup/globalTeardown + testDb isolation
-│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService, SeatSelection tests
+│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService, SeatSelection, TicketService tests
 │       └── integration/        # Supertest API endpoint integration tests
 ├── docs/screenshots/           # Application screenshots
 └── prompts/                    # Unedited AI chat history exports (mandatory deliverable)
@@ -99,6 +100,8 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 | `/api/notifications` | `GET` | Authenticated | List seat-availability alerts and unread count |
 | `/api/notifications/:id/read` | `PATCH` | Owner | Mark a notification as read |
 | `/api/notifications/read-all` | `PATCH` | Authenticated | Mark all notifications as read |
+| `/api/bookings/:id/tickets` | `GET` | Owner / Admin | Fetch issued QR digital tickets for a booking |
+| `/api/tickets/verify` | `POST` | Admin | Verify QR token or ticket code and mark pass checked in |
 
 ---
 
@@ -132,19 +135,19 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 ## Test Report
 
 ### Backend Suite (`cd server && npm run test:coverage`)
-- **Test Suites**: **15 passed, 15 total**
-- **Tests**: **102 passed, 102 total**
-  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`, `seatSelection.service.test.js`
-  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`, `seatSelection.routes.test.js`
+- **Test Suites**: **17 passed, 17 total**
+- **Tests**: **111 passed, 111 total**
+  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`, `review.service.test.js`, `waitlist.service.test.js`, `seatSelection.service.test.js`, `ticket.service.test.js`
+  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`, `review.routes.test.js`, `waitlist.routes.test.js`, `seatSelection.routes.test.js`, `ticket.routes.test.js`
 - **Coverage Summary**:
-  - Statements: **90.05%**
-  - Branches: **72.80%**
-  - Functions: **96.27%**
-  - Lines: **90.96%** (`models`: **100%**, `routes`: **100%**, `utils`: **100%**, `controllers`: **98.38%**)
+  - Statements: **90.65%**
+  - Branches: **73.33%**
+  - Functions: **96.64%**
+  - Lines: **91.49%** (`models`: **100%**, `routes`: **100%**, `utils`: **100%**, `controllers`: **98.57%**)
 
 ### Frontend Suite (`cd client && npm test`)
-- **Test Files**: **7 passed, 7 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`)
-- **Tests**: **18 passed, 18 total**
+- **Test Files**: **9 passed, 9 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`, `DigitalTicketsModal.test.jsx`, `TicketVerifierPanel.test.jsx`)
+- **Tests**: **21 passed, 21 total**
 - **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
 
 ---

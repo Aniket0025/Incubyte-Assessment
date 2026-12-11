@@ -114,7 +114,15 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 
 ---
 
-### 3.7 Mandatory Business Rules
+### 3.7 QR Code Digital Tickets & Verification (Protected)
+| Endpoint | Method | Access | Description |
+| --- | --- | --- | --- |
+| `/api/bookings/:id/tickets` | `GET` | Owner / Admin | Retrieve issued per-ticket QR digital passes for a booking. |
+| `/api/tickets/verify` | `POST` | Admin | Validate scanned `qrToken` or `ticketCode` and mark pass `checked_in`. |
+
+---
+
+### 3.8 Mandatory Business Rules
 1. **Unique Event Code**:
    - No two events may share `eventCode` (case-normalized or exact trimmed uniqueness enforced in service + DB unique index).
    - Creating or updating an event with an existing `eventCode` must fail with `409 Conflict` and a clear error message.
@@ -149,6 +157,7 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 3. **My Bookings (`/bookings`)**
    - Lists logged-in user's bookings (event name, code, venue, event date, booked date, ticket count, total price, `Confirmed` / `Cancelled` badge).
    - **"Cancel" button** shown/enabled only when `status === 'confirmed'` and event has not started yet, with confirmation prompt.
+   - **"Digital Tickets" button** opens `DigitalTicketsModal` showing each individual seat/pass QR code, ticket code, and download/print controls.
 4. **Wishlist & Favorites (`/saved`)**
    - Heart (`favorites`) and Bookmark (`wishlist`) toggles on every `EventCard` + quick filters on Dashboard.
    - Dedicated **Wishlist & Favorites** page (`/saved`) with tabs, live counts, direct booking modal, and empty states.
@@ -161,7 +170,7 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 7. **Admin Console (`/admin`)**
    - Protected by `AdminRoute`.
    - View all events (including seat counts and quick actions).
-   - Create Event modal/form, Edit Event modal/form, Delete Event confirmation, and **Add Seats** modal/control.
+   - Create Event modal/form, Edit Event modal/form, Delete Event confirmation, **Add Seats** modal/control, **Waitlist Queue** viewer, and **Gate QR Ticket Verifier** (`TicketVerifierPanel`).
 
 ### 4.2 Visual Design Direction ("Editorial Box Office")
 To ensure a polished, original, human-crafted look:
