@@ -26,6 +26,21 @@ const bookingSchema = new mongoose.Schema(
       required: true,
       min: [0, 'Total price cannot be negative'],
     },
+    payment: {
+      paymentId: {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Payment',
+      },
+      transactionId: { type: String },
+      method: { type: String },
+      maskedDetails: { type: String },
+      paymentStatus: {
+        type: String,
+        enum: ['paid', 'refunded'],
+      },
+      paidAt: { type: Date },
+      refundedAt: { type: Date },
+    },
     bookedAt: {
       type: Date,
       default: Date.now,

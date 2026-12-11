@@ -10,12 +10,20 @@ class BookingService {
    * @param {import('../repositories/event.repository')} eventRepository
    * @param {import('./waitlist.service')} [waitlistService]
    * @param {import('./ticket.service')} [ticketService]
+   * @param {import('./payment.service')} [paymentService]
    */
-  constructor(bookingRepository, eventRepository, waitlistService = null, ticketService = null) {
+  constructor(
+    bookingRepository,
+    eventRepository,
+    waitlistService = null,
+    ticketService = null,
+    paymentService = null
+  ) {
     this.bookingRepository = bookingRepository;
     this.eventRepository = eventRepository;
     this.waitlistService = waitlistService;
     this.ticketService = ticketService;
+    this.paymentService = paymentService;
   }
 
   /**
@@ -84,7 +92,7 @@ class BookingService {
    * @param {string[]} [seatNumbers]
    * @returns {Promise<object>}
    */
-  async bookTickets(userId, eventId, tickets, seatNumbers) {
+  async bookTickets(userId, eventId, tickets, seatNumbers, paymentId) {
     let normalizedSeats = null;
     let ticketCount = tickets;
 
@@ -106,6 +114,16 @@ class BookingService {
     const now = new Date();
     if (new Date(event.dateTime) <= now) {
       throw new AppError('Cannot book tickets for an event that has already started', 400);
+    }
+
+    const expectedTotalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
+    let verifiedPayment = null;
+    if (paymentId && this.paymentService) {
+      verifiedPayment = await this.paymentService.verifyPaymentForBooking(paymentId, {
+        userId,
+        eventId,
+        expectedAmount: expectedTotalPrice,
+      });
     }
 
     if (normalizedSeats) {
@@ -133,7 +151,7 @@ class BookingService {
     const reservedSeats = normalizedSeats || updatedEvent._assignedSeatNumbers || [];
 
     try {
-      const totalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
+      const totalPrice = expectedTotalPrice;
       const bookingPayload = {
         user: userId,
         event: eventId,
@@ -147,7 +165,21 @@ class BookingService {
         bookingPayload.seatNumbers = reservedSeats;
       }
 
+      if (verifiedPayment) {
+        bookingPayload.payment = {
+          paymentId: verifiedPayment._id,
+          transactionId: verifiedPayment.transactionId,
+          method: verifiedPayment.method,
+          maskedDetails: verifiedPayment.maskedDetails,
+          paymentStatus: 'paid',
+          paidAt: verifiedPayment.createdAt || new Date(),
+        };
+      }
+
       const booking = await this.bookingRepository.create(bookingPayload);
+      if (verifiedPayment && this.paymentService) {
+        await this.paymentService.linkBooking(verifiedPayment._id, booking._id);
+      }
       if (this.ticketService) {
         await this.ticketService.issueTicketsForBooking(booking, event, userId);
       }
@@ -244,11 +276,19 @@ class BookingService {
       ? await this.eventRepository.incrementSeats(eventId, booking.tickets, booking.seatNumbers)
       : await this.eventRepository.incrementSeats(eventId, booking.tickets);
 
+    let updatedCancelledBooking = cancelledBooking;
+    if (this.paymentService && cancelledBooking.payment?.paymentId) {
+      await this.paymentService.refundPayment(cancelledBooking.payment.paymentId);
+      if (typeof this.bookingRepository.markPaymentRefunded === 'function') {
+        updatedCancelledBooking = await this.bookingRepository.markPaymentRefunded(bookingId);
+      }
+    }
+
     if (this.waitlistService && updatedEvent) {
       await this.waitlistService.notifyAvailableSeats(updatedEvent);
     }
 
-    return cancelledBooking;
+    return updatedCancelledBooking;
   }
 }
 

@@ -47,6 +47,22 @@ class BookingRepository {
       { returnDocument: 'after' }
     ).populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable');
   }
+
+  /**
+   * Mark a booking's linked payment snapshot as refunded.
+   * @param {string} bookingId
+   * @returns {Promise<object|null>}
+   */
+  async markPaymentRefunded(bookingId) {
+    return Booking.findByIdAndUpdate(
+      bookingId,
+      {
+        'payment.paymentStatus': 'refunded',
+        'payment.refundedAt': new Date(),
+      },
+      { returnDocument: 'after' }
+    ).populate('event', 'eventCode name venue category dateTime ticketPrice seatsAvailable');
+  }
 }
 
 module.exports = BookingRepository;
