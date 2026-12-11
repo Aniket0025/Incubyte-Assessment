@@ -1,5 +1,16 @@
 import { useEffect, useState } from 'react';
-import { Check, Copy, Download, Printer, QrCode, AlertCircle } from 'lucide-react';
+import {
+  Check,
+  Copy,
+  Download,
+  Printer,
+  QrCode,
+  AlertCircle,
+  Maximize2,
+  X,
+  ChevronLeft,
+  ChevronRight,
+} from 'lucide-react';
 import Modal from '../common/Modal';
 import StatusBadge from '../common/StatusBadge';
 import { ticketApi } from '../../api/ticketApi';
@@ -17,6 +28,7 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [copiedId, setCopiedId] = useState(null);
+  const [expandedIndex, setExpandedIndex] = useState(null);
 
   useEffect(() => {
     if (!isOpen || !booking?._id) return undefined;
@@ -53,13 +65,30 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
     }
   };
 
+  const expandedTicket =
+    expandedIndex !== null && tickets[expandedIndex] ? tickets[expandedIndex] : null;
+  const expandedEvent = expandedTicket ? expandedTicket.event || booking.event : null;
+  const expandedStatus = expandedTicket
+    ? STATUS_STYLE[expandedTicket.status] || STATUS_STYLE.valid
+    : null;
+
+  const handleModalClose = () => {
+    if (expandedTicket) {
+      setExpandedIndex(null);
+      return;
+    }
+    setExpandedIndex(null);
+    onClose();
+  };
+
   return (
-    <Modal
-      isOpen={isOpen}
-      onClose={onClose}
-      title="Digital Box Office Passes"
-      subtitle={`${booking.event?.eventCode || ''} · ${booking.event?.name || ''}`}
-    >
+    <>
+      <Modal
+        isOpen={isOpen}
+        onClose={handleModalClose}
+        title="Digital Box Office Passes"
+        subtitle={`${booking.event?.eventCode || ''} · ${booking.event?.name || ''}`}
+      >
       <div className="max-h-[75vh] space-y-4 overflow-y-auto pr-1">
         {error && (
           <div
@@ -172,16 +201,23 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
                         </div>
                       </div>
 
-                      <div className="flex shrink-0 flex-col items-center rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-2.5">
+                      <button
+                        type="button"
+                        onClick={() => setExpandedIndex(index)}
+                        aria-label={`Expand QR code for ${ticket.ticketCode}`}
+                        title="Click to enlarge QR code for gate scanning"
+                        className="group flex shrink-0 cursor-pointer flex-col items-center rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-2.5 transition-all hover:border-[#C84B31] hover:bg-white focus:outline-none focus:ring-2 focus:ring-[#C84B31]"
+                      >
                         <img
                           src={ticket.qrCodeDataUrl}
                           alt={`QR code for ${ticket.ticketCode}`}
-                          className="h-32 w-32 rounded bg-white p-1"
+                          className="h-32 w-32 rounded bg-white p-1 transition-transform group-hover:scale-[1.02]"
                         />
-                        <span className="font-mono mt-1.5 text-[10px] text-[#5C554E]">
-                          SCAN AT GATE
+                        <span className="font-mono mt-1.5 inline-flex items-center gap-1 text-[10px] text-[#5C554E] group-hover:text-[#C84B31]">
+                          <Maximize2 className="h-2.5 w-2.5" />
+                          TAP TO ENLARGE
                         </span>
-                      </div>
+                      </button>
                     </div>
                   </article>
                 );
@@ -191,5 +227,102 @@ export default function DigitalTicketsModal({ booking, isOpen, onClose }) {
         )}
       </div>
     </Modal>
+
+      {isOpen && expandedTicket && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-label={`Full screen QR code for ${expandedTicket.ticketCode}`}
+          onClick={() => setExpandedIndex(null)}
+          className="fixed inset-0 z-[60] flex flex-col items-center justify-center bg-[#181615]/95 p-4 backdrop-blur-sm"
+        >
+          <div
+            onClick={(e) => e.stopPropagation()}
+            className="relative flex w-full max-w-md flex-col items-center rounded-2xl border border-[#E5DDD0] bg-[#FAF7F2] p-6 text-center shadow-2xl"
+          >
+            <button
+              type="button"
+              onClick={() => setExpandedIndex(null)}
+              aria-label="Close full screen QR"
+              className="absolute right-4 top-4 rounded-full border border-[#D8CEBE] bg-white p-2 text-[#181615] transition-colors hover:bg-[#F2EDE4]"
+            >
+              <X className="h-5 w-5" />
+            </button>
+
+            <div className="mb-3 flex flex-wrap items-center justify-center gap-2">
+              <StatusBadge tone={expandedStatus.tone}>{expandedStatus.label}</StatusBadge>
+              <span className="font-mono text-xs text-[#5C554E]">
+                Pass {expandedIndex + 1} of {tickets.length}
+              </span>
+            </div>
+
+            <h3 className="font-display text-xl font-semibold text-[#181615]">
+              {expandedEvent?.name}
+            </h3>
+            <p className="font-mono mt-1 text-xs text-[#5C554E] tabular-nums">
+              {formatEventDate(expandedEvent?.dateTime)}
+            </p>
+
+            {/* High-contrast white quiet-zone container optimized for gate QR scanners */}
+            <div className="my-5 rounded-2xl border border-[#E5DDD0] bg-white p-5 shadow-inner">
+              <img
+                src={expandedTicket.qrCodeDataUrl}
+                alt={`Full screen QR code for ${expandedTicket.ticketCode}`}
+                className="mx-auto h-72 w-72 max-h-[55vh] max-w-[75vw] object-contain"
+              />
+            </div>
+
+            <div className="flex w-full items-center justify-center gap-6 rounded-xl border border-[#E5DDD0] bg-white px-4 py-3">
+              <div>
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+                  Seat
+                </span>
+                <span className="font-mono text-base font-bold text-[#181615]">
+                  {expandedTicket.seatNumber || 'General'}
+                </span>
+              </div>
+              <div className="h-8 w-px bg-[#E5DDD0]" />
+              <div>
+                <span className="block text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+                  Pass Code
+                </span>
+                <span className="font-mono text-base font-bold text-[#C84B31]">
+                  {expandedTicket.ticketCode}
+                </span>
+              </div>
+            </div>
+
+            {tickets.length > 1 && (
+              <div className="mt-4 flex w-full items-center justify-between gap-3">
+                <button
+                  type="button"
+                  onClick={() =>
+                    setExpandedIndex((prev) => (prev - 1 + tickets.length) % tickets.length)
+                  }
+                  aria-label="Previous pass QR"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#D8CEBE] bg-white px-3 py-2 text-xs font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+                >
+                  <ChevronLeft className="h-4 w-4" />
+                  Previous Pass
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setExpandedIndex((prev) => (prev + 1) % tickets.length)}
+                  aria-label="Next pass QR"
+                  className="inline-flex flex-1 items-center justify-center gap-1 rounded-lg border border-[#D8CEBE] bg-white px-3 py-2 text-xs font-semibold text-[#181615] hover:bg-[#F2EDE4]"
+                >
+                  Next Pass
+                  <ChevronRight className="h-4 w-4" />
+                </button>
+              </div>
+            )}
+
+            <p className="font-mono mt-3 text-[11px] uppercase tracking-wider text-[#5C554E]">
+              Hold steady &middot; Present at venue gate scanner
+            </p>
+          </div>
+        </div>
+      )}
+    </>
   );
 }

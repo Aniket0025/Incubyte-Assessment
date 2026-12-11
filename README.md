@@ -152,7 +152,7 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 
 ### Frontend Suite (`cd client && npm test`)
 - **Test Files**: **11 passed, 11 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`, `EventReviewsModal.test.jsx`, `WaitlistPage.test.jsx`, `SeatMapSelector.test.jsx`, `DigitalTicketsModal.test.jsx`, `TicketVerifierPanel.test.jsx`, `AdminAnalyticsSection.test.jsx`, `PaymentCheckoutStep.test.jsx`)
-- **Tests**: **24 passed, 24 total**
+- **Tests**: **25 passed, 25 total**
 - **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
 
 ---
