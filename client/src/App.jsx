@@ -5,6 +5,7 @@ import { PreferencesProvider } from './context/PreferencesContext';
 import { WaitlistProvider } from './context/WaitlistContext';
 import Navbar from './components/common/Navbar';
 import MobileBottomNav from './components/common/MobileBottomNav';
+import PwaInstallPrompt from './components/common/PwaInstallPrompt';
 import Footer from './components/common/Footer';
 import ProtectedRoute from './components/common/ProtectedRoute';
 import AdminRoute from './components/common/AdminRoute';
@@ -84,6 +85,7 @@ export default function App() {
                 </main>
                 <Footer />
                 <MobileBottomNav />
+                <PwaInstallPrompt />
               </div>
             </BrowserRouter>
           </WaitlistProvider>
