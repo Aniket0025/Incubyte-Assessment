@@ -171,6 +171,26 @@ export default function AdminDashboardPage() {
     });
   }, [events, inventorySearch, inventoryStatusFilter]);
 
+  const TAB_HEADER = {
+    analytics: {
+      title: 'Box Office Analytics & Operations',
+      subtitle: 'Monitor net revenue, seat occupancy, payment mix, and capacity alerts.',
+    },
+    inventory: {
+      title: `Events & Inventory (${events.length})`,
+      subtitle: 'Publish new shows, upload Cloudinary banners, replenish seats, and inspect waitlists.',
+    },
+    verifier: {
+      title: 'Gate QR Verifier',
+      subtitle: 'Scan or enter digital pass codes to verify authenticity and check patrons in.',
+    },
+    coupons: {
+      title: 'Promo Coupons & Discounts',
+      subtitle: 'Launch percentage or fixed promo codes, set caps, and monitor live redemptions.',
+    },
+  };
+  const currentHeader = TAB_HEADER[activeTab] || TAB_HEADER.analytics;
+
   return (
     <div className="mx-auto max-w-6xl space-y-8 px-4 py-8 sm:px-6">
       <section className="flex flex-col justify-between gap-4 border-b border-[#E5DDD0] pb-6 sm:flex-row sm:items-end">
@@ -179,11 +199,9 @@ export default function AdminDashboardPage() {
             Admin Studio
           </p>
           <h1 className="font-display mt-1.5 text-3xl font-semibold tracking-tight text-[#181615]">
-            Box Office Analytics &amp; Operations
+            {currentHeader.title}
           </h1>
-          <p className="mt-1 text-sm text-[#5C554E]">
-            Monitor revenue and occupancy, manage event inventory, and verify gate passes.
-          </p>
+          <p className="mt-1 text-sm text-[#5C554E]">{currentHeader.subtitle}</p>
         </div>
 
         <button
@@ -200,55 +218,55 @@ export default function AdminDashboardPage() {
         </button>
       </section>
 
-      {/* Studio Navigation Tabs */}
-      <div className="flex flex-wrap gap-2 border-b border-[#E5DDD0] pb-4">
+      {/* Compact Mobile/Tablet Tab Strip (hidden on lg+ where Navbar handles tab navigation) */}
+      <div className="flex gap-2 overflow-x-auto pb-2 lg:hidden">
         <button
           type="button"
           onClick={() => setActiveTab('analytics')}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
             activeTab === 'analytics'
               ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
               : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
           }`}
         >
-          <BarChart3 className="h-4 w-4" />
-          Analytics Overview
+          <BarChart3 className="h-3.5 w-3.5" />
+          Analytics
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('inventory')}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
             activeTab === 'inventory'
               ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
               : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
           }`}
         >
-          <CalendarRange className="h-4 w-4" />
-          Events &amp; Inventory ({events.length})
+          <CalendarRange className="h-3.5 w-3.5" />
+          Inventory ({events.length})
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('verifier')}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
             activeTab === 'verifier'
               ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
               : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
           }`}
         >
-          <QrCode className="h-4 w-4" />
-          Gate QR Verifier
+          <QrCode className="h-3.5 w-3.5" />
+          QR Verifier
         </button>
         <button
           type="button"
           onClick={() => setActiveTab('coupons')}
-          className={`inline-flex items-center gap-2 rounded-lg border px-4 py-2 text-sm font-semibold transition-colors ${
+          className={`inline-flex shrink-0 items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition-colors ${
             activeTab === 'coupons'
               ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
               : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
           }`}
         >
-          <Tag className="h-4 w-4" />
-          Promo Coupons
+          <Tag className="h-3.5 w-3.5" />
+          Coupons
         </button>
       </div>
 
