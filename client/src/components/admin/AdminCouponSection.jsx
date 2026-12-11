@@ -105,6 +105,8 @@ export default function AdminCouponSection({ events = [], onNotify }) {
   const [searchQuery, setSearchQuery] = useState('');
   const [statusFilter, setStatusFilter] = useState('all'); // 'all' | 'active' | 'paused' | 'ended'
   const [copiedCode, setCopiedCode] = useState('');
+  const [showPickerOpen, setShowPickerOpen] = useState(false);
+  const [eventFilter, setEventFilter] = useState('');
 
   const loadCoupons = useCallback(async () => {
     setLoading(true);
@@ -139,6 +141,8 @@ export default function AdminCouponSection({ events = [], onNotify }) {
   const resetForm = () => {
     setForm(INITIAL_FORM);
     setEditingId(null);
+    setShowPickerOpen(false);
+    setEventFilter('');
     setError('');
   };
 
@@ -163,6 +167,11 @@ export default function AdminCouponSection({ events = [], onNotify }) {
   const handleStartEdit = (coupon) => {
     setError('');
     setEditingId(coupon._id);
+    const eventIds = Array.isArray(coupon.applicableEvents)
+      ? coupon.applicableEvents.map((ev) => (ev?._id ? ev._id : String(ev)))
+      : [];
+    setShowPickerOpen(eventIds.length > 0);
+    setEventFilter('');
     setForm({
       code: coupon.code || '',
       description: coupon.description || '',
@@ -183,9 +192,7 @@ export default function AdminCouponSection({ events = [], onNotify }) {
       applicableCategories: Array.isArray(coupon.applicableCategories)
         ? coupon.applicableCategories
         : [],
-      applicableEvents: Array.isArray(coupon.applicableEvents)
-        ? coupon.applicableEvents.map((ev) => (ev?._id ? ev._id : String(ev)))
-        : [],
+      applicableEvents: eventIds,
     });
   };
 
@@ -338,7 +345,7 @@ export default function AdminCouponSection({ events = [], onNotify }) {
         {/* Create / Edit Coupon Form */}
         <form
           onSubmit={handleSubmit}
-          className="space-y-4 rounded-xl border border-[#E5DDD0] bg-white p-5"
+          className="min-w-0 space-y-4 rounded-xl border border-[#E5DDD0] bg-white p-5"
         >
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DDD0] pb-3">
             <div className="flex items-center gap-2">
@@ -432,7 +439,7 @@ export default function AdminCouponSection({ events = [], onNotify }) {
             </div>
           </div>
 
-          <div className="grid gap-3 sm:grid-cols-4">
+          <div className="grid grid-cols-2 gap-3">
             <div>
               <label
                 htmlFor="cpn-value"
@@ -606,39 +613,119 @@ export default function AdminCouponSection({ events = [], onNotify }) {
           </div>
 
           {events.length > 0 && (
-            <div>
-              <span className="block text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-                Restrict Specific Shows (optional &middot; {form.applicableEvents.length || 'all'} selected)
-              </span>
-              <div className="mt-1.5 grid max-h-28 grid-cols-1 gap-1.5 overflow-y-auto rounded-lg border border-[#E5DDD0] bg-[#FAF7F2]/60 p-2 sm:grid-cols-2">
-                {events.map((ev) => {
-                  const checked = form.applicableEvents.includes(ev._id);
-                  return (
-                    <button
-                      key={ev._id}
-                      type="button"
-                      onClick={() => handleToggleEvent(ev._id)}
-                      className={`flex items-center gap-2 rounded-md border px-2.5 py-1.5 text-left text-[11px] transition-colors ${
-                        checked
-                          ? 'border-[#C84B31] bg-[#FFF5F2] font-semibold text-[#181615]'
-                          : 'border-transparent bg-white text-[#5C554E] hover:border-[#D8CEBE]'
-                      }`}
-                    >
-                      <span
-                        className={`flex h-3.5 w-3.5 shrink-0 items-center justify-center rounded border ${
-                          checked ? 'border-[#C84B31] bg-[#C84B31] text-white' : 'border-[#D8CEBE]'
-                        }`}
-                      >
-                        {checked && <Check className="h-2.5 w-2.5" />}
-                      </span>
-                      <span className="font-mono text-[10px] font-bold text-[#C84B31]">
-                        {ev.eventCode}
-                      </span>
-                      <span className="truncate">{ev.name}</span>
-                    </button>
-                  );
-                })}
+            <div className="space-y-2">
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                <span className="text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
+                  Target Shows
+                </span>
+                {form.applicableEvents.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setForm((prev) => ({ ...prev, applicableEvents: [] }));
+                      setShowPickerOpen(false);
+                    }}
+                    className="font-mono text-[10px] font-semibold text-[#C84B31] hover:underline"
+                  >
+                    Clear ({form.applicableEvents.length})
+                  </button>
+                )}
               </div>
+
+              <div className="grid grid-cols-2 gap-1.5 rounded-lg border border-[#E5DDD0] bg-[#FAF7F2] p-1">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setShowPickerOpen(false);
+                    setForm((prev) => ({ ...prev, applicableEvents: [] }));
+                  }}
+                  className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
+                    !showPickerOpen && form.applicableEvents.length === 0
+                      ? 'bg-[#181615] text-[#FAF7F2]'
+                      : 'text-[#5C554E] hover:text-[#181615]'
+                  }`}
+                >
+                  All Shows
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setShowPickerOpen(true)}
+                  className={`rounded-md py-1.5 text-xs font-semibold transition-colors ${
+                    showPickerOpen || form.applicableEvents.length > 0
+                      ? 'bg-[#C84B31] text-white'
+                      : 'text-[#5C554E] hover:text-[#181615]'
+                  }`}
+                >
+                  {form.applicableEvents.length > 0
+                    ? `Specific Shows (${form.applicableEvents.length})`
+                    : 'Specific Shows Only'}
+                </button>
+              </div>
+
+              {(showPickerOpen || form.applicableEvents.length > 0) && (
+                <div className="overflow-hidden rounded-xl border border-[#D8CEBE] bg-[#FAF7F2]/70">
+                  {events.length > 3 && (
+                    <div className="border-b border-[#E5DDD0] bg-white p-2">
+                      <div className="relative">
+                        <Search className="pointer-events-none absolute top-1/2 left-2.5 h-3.5 w-3.5 -translate-y-1/2 text-[#8C837A]" />
+                        <input
+                          type="text"
+                          value={eventFilter}
+                          onChange={(e) => setEventFilter(e.target.value)}
+                          placeholder="Filter shows by name or code..."
+                          className="w-full rounded-md border border-[#E5DDD0] bg-[#FAF7F2]/60 py-1.5 pr-3 pl-8 text-xs text-[#181615] placeholder-[#9B9186] focus:border-[#C84B31] focus:outline-none"
+                        />
+                      </div>
+                    </div>
+                  )}
+
+                  <div className="max-h-52 space-y-1.5 overflow-y-auto p-2">
+                    {events
+                      .filter((ev) => {
+                        const q = eventFilter.trim().toLowerCase();
+                        if (!q) return true;
+                        return `${ev.eventCode} ${ev.name}`.toLowerCase().includes(q);
+                      })
+                      .map((ev) => {
+                        const checked = form.applicableEvents.includes(ev._id);
+                        return (
+                          <button
+                            key={ev._id}
+                            type="button"
+                            onClick={() => handleToggleEvent(ev._id)}
+                            className={`flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors ${
+                              checked
+                                ? 'border-[#C84B31] bg-[#FFF5F2] text-[#181615]'
+                                : 'border-[#E5DDD0] bg-white text-[#5C554E] hover:border-[#C84B31]/50 hover:text-[#181615]'
+                            }`}
+                          >
+                            <span
+                              className={`flex h-4 w-4 shrink-0 items-center justify-center rounded border transition-colors ${
+                                checked
+                                  ? 'border-[#C84B31] bg-[#C84B31] text-white'
+                                  : 'border-[#D8CEBE] bg-[#FAF7F2]'
+                              }`}
+                            >
+                              {checked && <Check className="h-3 w-3" />}
+                            </span>
+
+                            <span className="font-mono shrink-0 whitespace-nowrap rounded bg-[#F2EDE4] px-2 py-0.5 text-[10px] font-bold text-[#C84B31]">
+                              {ev.eventCode}
+                            </span>
+
+                            <span className="min-w-0 flex-1 truncate text-xs font-semibold text-[#181615]">
+                              {ev.name}
+                            </span>
+
+                            <span className="font-mono shrink-0 whitespace-nowrap text-[10px] text-[#8C837A]">
+                              {formatShortDate(ev.dateTime)}
+                            </span>
+                          </button>
+                        );
+                      })}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 
@@ -659,7 +746,7 @@ export default function AdminCouponSection({ events = [], onNotify }) {
         </form>
 
         {/* Active & Past Coupons Ledger */}
-        <div className="space-y-3.5 rounded-xl border border-[#E5DDD0] bg-white p-5">
+        <div className="min-w-0 space-y-3.5 rounded-xl border border-[#E5DDD0] bg-white p-5">
           <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#E5DDD0] pb-3">
             <h2 className="font-display text-lg font-semibold text-[#181615]">
               Published Coupons ({filteredCoupons.length})
