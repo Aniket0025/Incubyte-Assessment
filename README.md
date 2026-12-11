@@ -16,12 +16,13 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 - **Unique Event Code Enforcement**: Rejects creating or updating an event with a duplicate `eventCode` (`409 Conflict`).
 - **Admin Studio (`/admin`)**: Create, update, and delete events, plus replenish seats (`POST /api/events/:id/add-seats`).
 
-### Ticket Bookings & Cancellations
+### Ticket Bookings, Cancellations & Saved Lists
 - **Whole-Number Seat Validation**: Rejects fractional, zero, negative, or over-capacity ticket requests (`400` / `409`) without mutating `seatsAvailable`.
 - **Past-Event Guard**: Rejects bookings for events whose `dateTime` has already passed.
 - **Atomic Seat Inventory**: Uses conditional MongoDB updates (`seatsAvailable >= tickets`) to prevent overbooking.
 - **Booking Ledger Snapshot**: Records `user`, `event`, `tickets`, `totalPrice` (`ticketPrice` at booking time × `tickets`), `bookedAt`, and `status` (`confirmed` | `cancelled`).
 - **Pre-Event Owner Cancellation**: Only the booking owner can cancel, only before the event begins; marks booking `cancelled`, restores seats to `seatsAvailable`, and prevents double cancellation.
+- **Wishlist & Favorites (`/saved`)**: Patrons can bookmark upcoming events to a Wishlist, heart events as Favorites, filter the main schedule by saved lists, and manage both tabs from a dedicated **Wishlist & Favorites** page (automatically cleaned up if an Admin deletes an event).
 
 ---
 
@@ -37,9 +38,9 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 │   └── src/
 │       ├── api/                # Axios client (VITE_API_URL + JWT interceptor)
 │       ├── components/         # admin/, auth/, bookings/, common/, events/
-│       ├── context/            # AuthContext (token, user, role)
-│       ├── hooks/              # useAuth
-│       ├── pages/              # HomePage, LoginPage, RegisterPage, MyBookingsPage, AdminDashboardPage
+│       ├── context/            # AuthContext & PreferencesContext (wishlist/favorites sync)
+│       ├── hooks/              # useAuth, usePreferences
+│       ├── pages/              # HomePage, SavedEventsPage, LoginPage, RegisterPage, MyBookingsPage, AdminDashboardPage
 │       ├── tests/              # Vitest + React Testing Library component tests
 │       └── utils/              # Formatters & event/booking state guards
 ├── server/                     # Node.js + Express + MongoDB REST API
@@ -50,14 +51,14 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 │   │   ├── middlewares/        # JWT auth, Admin role guard, validation, error handler
 │   │   ├── models/             # Mongoose schemas (User, Event, Booking)
 │   │   ├── repositories/       # Data access & atomic MongoDB operations
-│   │   ├── routes/             # /api/auth, /api/events, /api/bookings
+│   │   ├── routes/             # /api/auth, /api/events, /api/bookings, /api/preferences
 │   │   ├── scripts/            # Env-driven seed script (`npm run seed`)
 │   │   ├── services/           # Pure business rules
 │   │   ├── utils/              # AppError, asyncHandler, token.util
 │   │   └── validators/         # Payload validation
 │   └── tests/
 │       ├── setup/              # Jest globalSetup/globalTeardown + testDb isolation
-│       ├── unit/               # AuthService, EventService, BookingService unit tests
+│       ├── unit/               # AuthService, EventService, BookingService, PreferenceService unit tests
 │       └── integration/        # Supertest API endpoint integration tests
 ├── docs/screenshots/           # Application screenshots
 └── prompts/                    # Unedited AI chat history exports (mandatory deliverable)
@@ -80,6 +81,9 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 | `/api/events/:id/add-seats` | `POST` | Admin | Add `{ "seats": N }` seats |
 | `/api/bookings/me` | `GET` | Authenticated | Get logged-in user's bookings |
 | `/api/bookings/:id/cancel` | `POST` | Owner | Cancel booking and restore seats |
+| `/api/preferences` | `GET` | Authenticated | Get logged-in user's populated `wishlist` and `favorites` |
+| `/api/preferences/:type/:eventId` | `POST` | Authenticated | Idempotently add event to `wishlist` or `favorites` |
+| `/api/preferences/:type/:eventId` | `DELETE` | Authenticated | Remove event from `wishlist` or `favorites` |
 
 ---
 
@@ -113,19 +117,19 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 ## Test Report
 
 ### Backend Suite (`cd server && npm run test:coverage`)
-- **Test Suites**: **7 passed, 7 total**
-- **Tests**: **54 passed, 54 total**
-  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`
-  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`
+- **Test Suites**: **9 passed, 9 total**
+- **Tests**: **66 passed, 66 total**
+  - Unit suites: `auth.service.test.js`, `event.service.test.js`, `booking.service.test.js`, `preference.service.test.js`
+  - Integration suites: `health.test.js`, `auth.routes.test.js`, `event.routes.test.js`, `booking.routes.test.js`, `preference.routes.test.js`
 - **Coverage Summary**:
-  - Statements: **88.06%**
-  - Branches: **66.05%**
-  - Functions: **97.14%**
-  - Lines: **88.83%** (`services`: **93.22%**, `models`: **100%**, `routes`: **100%**, `controllers`: **100%**)
+  - Statements: **88.67%**
+  - Branches: **65.90%**
+  - Functions: **97.56%**
+  - Lines: **89.89%** (`services`: **93.10%**, `models`: **100%**, `routes`: **100%**, `controllers`: **100%**)
 
 ### Frontend Suite (`cd client && npm test`)
-- **Test Files**: **3 passed, 3 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`)
-- **Tests**: **7 passed, 7 total**
+- **Test Files**: **4 passed, 4 total** (`EventCard.test.jsx`, `BookTicketModal.test.jsx`, `BookingCard.test.jsx`, `SavedEventsPage.test.jsx`)
+- **Tests**: **10 passed, 10 total**
 - **Production Build (`npm run build`)**: Passed cleanly (`dist/` generated)
 
 ---
