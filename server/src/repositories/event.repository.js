@@ -146,6 +146,20 @@ class EventRepository {
       { returnDocument: 'after' }
     );
   }
+
+  /**
+   * Persist recalculated average rating and review count on an event.
+   * @param {string} id
+   * @param {{ averageRating: number, reviewCount: number }} stats
+   * @returns {Promise<object|null>}
+   */
+  async updateRatingStats(id, { averageRating, reviewCount }) {
+    return Event.findByIdAndUpdate(
+      id,
+      { averageRating, reviewCount },
+      { returnDocument: 'after' }
+    );
+  }
 }
 
 module.exports = EventRepository;

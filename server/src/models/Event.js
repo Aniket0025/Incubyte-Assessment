@@ -39,6 +39,17 @@ const eventSchema = new mongoose.Schema(
       required: [true, 'Seats available is required'],
       min: [0, 'Seats available cannot be negative'],
     },
+    averageRating: {
+      type: Number,
+      default: 0,
+      min: 0,
+      max: 5,
+    },
+    reviewCount: {
+      type: Number,
+      default: 0,
+      min: 0,
+    },
     createdBy: {
       type: mongoose.Schema.Types.ObjectId,
       ref: 'User',

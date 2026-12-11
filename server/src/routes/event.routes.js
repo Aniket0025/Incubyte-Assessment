@@ -4,8 +4,10 @@ const authorizeRoles = require('../middlewares/role.middleware');
 const validate = require('../middlewares/validate.middleware');
 const { validateCreateEventBody, validateUpdateEventBody } = require('../validators/event.validator');
 const { validateBookTicketsBody, validateAddSeatsBody } = require('../validators/booking.validator');
+const { validateCreateReviewBody } = require('../validators/review.validator');
 const eventController = require('../controllers/event.controller');
 const bookingController = require('../controllers/booking.controller');
+const reviewController = require('../controllers/review.controller');
 
 const router = express.Router();
 
@@ -35,5 +37,8 @@ router.post(
   validate(validateAddSeatsBody),
   bookingController.addSeats
 );
+
+router.get('/:id/reviews', reviewController.getEventReviews);
+router.post('/:id/reviews', validate(validateCreateReviewBody), reviewController.createReview);
 
 module.exports = router;

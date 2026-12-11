@@ -1,6 +1,7 @@
 const User = require('../models/User');
 
-const SAVED_EVENT_SELECT = 'eventCode name venue category dateTime ticketPrice seatsAvailable';
+const SAVED_EVENT_SELECT =
+  'eventCode name venue category dateTime ticketPrice seatsAvailable averageRating reviewCount';
 
 /**
  * Data access layer for User persistence and saved event lists (wishlist & favorites).
