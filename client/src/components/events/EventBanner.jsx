@@ -28,6 +28,7 @@ export default function EventBanner({
   heightClass = 'h-36',
   roundedClass = 'rounded-t-xl',
   showCategoryOverlay = true,
+  compact = false,
 }) {
   const category = event?.category || 'concert';
   const theme = CATEGORY_THEMES[category] || CATEGORY_THEMES.concert;
@@ -44,30 +45,40 @@ export default function EventBanner({
             loading="lazy"
             className="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.03]"
           />
-          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#12100E]/75 via-[#12100E]/20 to-transparent" />
+          <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#12100E]/70 via-[#12100E]/15 to-transparent" />
         </>
       ) : (
-        <div className={`relative flex h-full w-full items-center justify-between bg-gradient-to-br px-5 ${theme.gradient}`}>
-          {/* Architectural subtle pattern */}
+        <div
+          className={`relative flex h-full w-full items-center ${
+            compact ? 'justify-center px-2' : 'justify-between px-5'
+          } bg-gradient-to-br ${theme.gradient}`}
+        >
+          {/* Warm architectural dot pattern + stage spotlight glow */}
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute inset-0 opacity-15"
+            className="pointer-events-none absolute inset-0 opacity-20"
             style={{
               backgroundImage:
-                'radial-gradient(circle at 20% 25%, rgba(255,255,255,0.45) 1px, transparent 1px), radial-gradient(circle at 80% 75%, rgba(255,255,255,0.3) 1px, transparent 1px)',
-              backgroundSize: '22px 22px',
+                'radial-gradient(circle at 20% 25%, rgba(255,255,255,0.4) 1px, transparent 1px), radial-gradient(circle at 80% 75%, rgba(255,255,255,0.28) 1px, transparent 1px)',
+              backgroundSize: '20px 20px',
             }}
           />
-          <div className="relative z-10 max-w-[75%]">
-            <span className="font-mono block text-[10px] uppercase tracking-[0.2em] text-white/75">
-              {theme.label}
-            </span>
-            <p className="font-display mt-1 line-clamp-1 text-base font-semibold text-white/95">
-              {event?.name}
-            </p>
-          </div>
-          <div className="relative z-10 flex h-11 w-11 shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xs">
-            <Icon className="h-5 w-5" />
+          {!compact && (
+            <div className="relative z-10 max-w-[75%]">
+              <span className="font-mono block text-[10px] uppercase tracking-[0.22em] text-white/75">
+                {theme.label}
+              </span>
+              <p className="font-display mt-1 line-clamp-1 text-base font-semibold text-white/95">
+                {event?.name}
+              </p>
+            </div>
+          )}
+          <div
+            className={`relative z-10 flex shrink-0 items-center justify-center rounded-full border border-white/20 bg-white/10 text-white backdrop-blur-xs ${
+              compact ? 'h-10 w-10' : 'h-11 w-11'
+            }`}
+          >
+            <Icon className={compact ? 'h-4.5 w-4.5' : 'h-5 w-5'} />
           </div>
         </div>
       )}

@@ -147,6 +147,7 @@ export default function AdminEventTable({ events, onEdit, onAddSeats, onViewWait
                           heightClass="h-9"
                           roundedClass="rounded-md"
                           showCategoryOverlay={false}
+                          compact
                         />
                       </div>
                       <div className="min-w-0">

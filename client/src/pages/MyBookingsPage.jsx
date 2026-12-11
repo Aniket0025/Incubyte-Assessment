@@ -70,7 +70,7 @@ export default function MyBookingsPage() {
   };
 
   return (
-    <div className="mx-auto max-w-4xl space-y-8 px-4 py-8 sm:px-6">
+    <div className="mx-auto max-w-5xl space-y-8 px-4 py-8 sm:px-6">
       <section className="border-b border-[#E5DDD0] pb-6">
         <p className="font-mono text-xs uppercase tracking-[0.18em] text-[#C84B31]">
           Patron Ledger
@@ -84,11 +84,11 @@ export default function MyBookingsPage() {
               Access QR digital passes, cancel upcoming reservations, and review payment receipts.
             </p>
           </div>
-          <div className="flex gap-2">
+          <div className="flex shrink-0 flex-wrap gap-2">
             <button
               type="button"
               onClick={() => setActiveTab('bookings')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
                 activeTab === 'bookings'
                   ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
                   : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'
@@ -100,7 +100,7 @@ export default function MyBookingsPage() {
             <button
               type="button"
               onClick={() => setActiveTab('payments')}
-              className={`inline-flex items-center gap-1.5 rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
+              className={`inline-flex items-center gap-1.5 whitespace-nowrap rounded-lg border px-3.5 py-2 text-xs font-semibold transition-colors ${
                 activeTab === 'payments'
                   ? 'border-[#181615] bg-[#181615] text-[#FAF7F2]'
                   : 'border-[#D8CEBE] bg-white text-[#5C554E] hover:text-[#181615]'

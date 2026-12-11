@@ -9,7 +9,7 @@ const TONE_CLASSES = {
 export default function StatusBadge({ children, tone = 'stone', mono = false }) {
   return (
     <span
-      className={`inline-flex items-center rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
+      className={`inline-flex items-center whitespace-nowrap rounded-full border px-2.5 py-0.5 text-xs font-semibold ${
         mono ? 'font-mono tabular-nums' : ''
       } ${TONE_CLASSES[tone] || TONE_CLASSES.stone}`}
     >

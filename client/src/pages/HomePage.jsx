@@ -129,6 +129,7 @@ export default function HomePage() {
                 heightClass="h-16"
                 roundedClass="rounded-lg"
                 showCategoryOverlay={false}
+                compact
               />
             </div>
             <div className="min-w-0 space-y-1">
