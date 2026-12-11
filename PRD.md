@@ -122,7 +122,14 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
 
 ---
 
-### 3.8 Mandatory Business Rules
+### 3.8 Admin Analytics (Protected — Admin Only)
+| Endpoint | Method | Access | Description |
+| --- | --- | --- | --- |
+| `/api/admin/analytics` | `GET` | Admin | Aggregate revenue, seat occupancy, cancellation rate, category breakdown, top events, daily trends, waitlist demand, and gate check-ins. |
+
+---
+
+### 3.9 Mandatory Business Rules
 1. **Unique Event Code**:
    - No two events may share `eventCode` (case-normalized or exact trimmed uniqueness enforced in service + DB unique index).
    - Creating or updating an event with an existing `eventCode` must fail with `409 Conflict` and a clear error message.
@@ -169,8 +176,7 @@ The system is built as a **TDD Kata** using the **MERN** stack (MongoDB, Express
    - Navbar notification bell displays unread seat-availability alerts triggered automatically on Admin `add-seats` or patron booking cancellations.
 7. **Admin Console (`/admin`)**
    - Protected by `AdminRoute`.
-   - View all events (including seat counts and quick actions).
-   - Create Event modal/form, Edit Event modal/form, Delete Event confirmation, **Add Seats** modal/control, **Waitlist Queue** viewer, and **Gate QR Ticket Verifier** (`TicketVerifierPanel`).
+   - Tabbed Executive Studio: **Analytics Overview** (`AdminAnalyticsSection` with KPIs, category revenue bars, 14-day trend, top shows, recent ledger), **Events & Inventory** (CRUD, Add Seats, Waitlist Queue viewer), and **Gate QR Verifier** (`TicketVerifierPanel`).
 
 ### 4.2 Visual Design Direction ("Editorial Box Office")
 To ensure a polished, original, human-crafted look:
