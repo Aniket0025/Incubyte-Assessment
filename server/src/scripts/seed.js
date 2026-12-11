@@ -91,6 +91,27 @@ const seed = async () => {
     console.log(`Admin user already exists: ${admin.email}`);
   }
 
+  const userName = process.env.SEED_USER_NAME;
+  const userEmail = process.env.SEED_USER_EMAIL;
+  const userPassword = process.env.SEED_USER_PASSWORD;
+
+  if (userName && userEmail && userPassword) {
+    const normalizedUserEmail = userEmail.toLowerCase().trim();
+    const existingPatron = await User.findOne({ email: normalizedUserEmail });
+    if (!existingPatron) {
+      const hashedPatronPassword = await bcrypt.hash(userPassword, 10);
+      await User.create({
+        name: userName.trim(),
+        email: normalizedUserEmail,
+        password: hashedPatronPassword,
+        role: 'user',
+      });
+      console.log(`Seeded demo patron user: ${normalizedUserEmail}`);
+    } else {
+      console.log(`Demo patron user already exists: ${normalizedUserEmail}`);
+    }
+  }
+
   for (const item of sampleEvents(admin._id)) {
     const existing = await Event.findOne({ eventCode: item.eventCode });
     if (!existing) {

@@ -5,12 +5,14 @@ import { authApi } from '../api/authApi';
 import { extractErrorMessage } from '../api/axiosClient';
 import { useAuth } from '../hooks/useAuth';
 import LoginForm from '../components/auth/LoginForm';
+import { getDemoAccounts } from '../config/demoAccounts';
 
 export default function LoginPage() {
   const { isAuthenticated, loginSession } = useAuth();
   const navigate = useNavigate();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState('');
+  const demoAccounts = getDemoAccounts();
 
   if (isAuthenticated) {
     return <Navigate to="/" replace />;
@@ -64,7 +66,12 @@ export default function LoginPage() {
               Sign in to your account
             </h2>
           </div>
-          <LoginForm onSubmit={handleLogin} isSubmitting={isSubmitting} error={error} />
+          <LoginForm
+            onSubmit={handleLogin}
+            isSubmitting={isSubmitting}
+            error={error}
+            demoAccounts={demoAccounts}
+          />
         </div>
       </div>
     </div>
