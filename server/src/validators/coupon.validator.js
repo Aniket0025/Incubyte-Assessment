@@ -13,6 +13,22 @@ const validateCreateCouponBody = (body) => {
   }
 };
 
+const validateUpdateCouponBody = (body) => {
+  const { code, discountType, discountValue } = body || {};
+  if (code !== undefined && (typeof code !== 'string' || !code.trim())) {
+    throw new AppError('code cannot be empty', 400);
+  }
+  if (discountType !== undefined && !['percentage', 'fixed'].includes(discountType)) {
+    throw new AppError('discountType must be percentage or fixed', 400);
+  }
+  if (
+    discountValue !== undefined &&
+    (typeof discountValue !== 'number' || Number.isNaN(discountValue) || discountValue <= 0)
+  ) {
+    throw new AppError('discountValue must be a positive number', 400);
+  }
+};
+
 const validateApplyCouponBody = (body) => {
   const { code, eventId, tickets, seatNumbers } = body || {};
   if (!code || typeof code !== 'string' || !code.trim()) {
@@ -32,4 +48,8 @@ const validateApplyCouponBody = (body) => {
   }
 };
 
-module.exports = { validateCreateCouponBody, validateApplyCouponBody };
+module.exports = {
+  validateCreateCouponBody,
+  validateUpdateCouponBody,
+  validateApplyCouponBody,
+};

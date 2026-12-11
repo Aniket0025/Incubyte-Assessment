@@ -2,7 +2,11 @@ const express = require('express');
 const authenticate = require('../middlewares/auth.middleware');
 const requireAdmin = require('../middlewares/role.middleware');
 const validate = require('../middlewares/validate.middleware');
-const { validateCreateCouponBody, validateApplyCouponBody } = require('../validators/coupon.validator');
+const {
+  validateCreateCouponBody,
+  validateUpdateCouponBody,
+  validateApplyCouponBody,
+} = require('../validators/coupon.validator');
 const couponController = require('../controllers/coupon.controller');
 
 const router = express.Router();
@@ -14,6 +18,7 @@ router.post('/validate', validate(validateApplyCouponBody), couponController.val
 
 router.get('/', requireAdmin, couponController.listCoupons);
 router.post('/', requireAdmin, validate(validateCreateCouponBody), couponController.createCoupon);
+router.patch('/:id', requireAdmin, validate(validateUpdateCouponBody), couponController.updateCoupon);
 router.patch('/:id/status', requireAdmin, couponController.toggleCouponStatus);
 router.delete('/:id', requireAdmin, couponController.deleteCoupon);
 

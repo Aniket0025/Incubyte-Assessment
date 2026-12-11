@@ -116,6 +116,7 @@ class PaymentService {
         userId,
         event,
         subtotal: subtotalAmount,
+        ticketCount,
       });
       discountAmount = discount.discountAmount;
       appliedCouponCode = discount.couponCode;

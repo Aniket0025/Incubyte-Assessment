@@ -1,7 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
-import { Bookmark, CalendarDays, Heart, LayoutGrid, Share2, Sparkles, X } from 'lucide-react';
+import { Bookmark, CalendarDays, Check, Copy, Heart, LayoutGrid, Share2, Sparkles, Tag, X } from 'lucide-react';
 import { eventApi } from '../api/eventApi';
+import { couponApi } from '../api/couponApi';
+import { useAuth } from '../hooks/useAuth';
 import { extractErrorMessage } from '../api/axiosClient';
 import { formatCurrency, formatEventDate, isSoldOut } from '../utils/formatters';
 import { useEventActions } from '../hooks/useEventActions';
@@ -29,7 +31,10 @@ export default function HomePage() {
   const [savedView, setSavedView] = useState('all'); // 'all' | 'wishlist' | 'favorites'
   const [displayMode, setDisplayMode] = useState('grid'); // 'grid' | 'calendar'
   const [searchParams, setSearchParams] = useSearchParams();
+  const [activeCoupons, setActiveCoupons] = useState([]);
+  const [copiedCode, setCopiedCode] = useState('');
   const sharedEventParam = searchParams.get('event') || '';
+  const { user, isAuthenticated } = useAuth();
 
   const actions = useEventActions(setEvents);
   const { setToast } = actions;
@@ -58,6 +63,28 @@ export default function HomePage() {
   useEffect(() => {
     fetchUpcoming();
   }, [fetchUpcoming]);
+
+  useEffect(() => {
+    if (!isAuthenticated || user?.role === 'admin') return undefined;
+    let cancelled = false;
+    couponApi
+      .getActive()
+      .then((list) => {
+        if (!cancelled && Array.isArray(list)) {
+          setActiveCoupons(list.filter((c) => !c.exhaustedByUser));
+        }
+      })
+      .catch(() => {});
+    return () => {
+      cancelled = true;
+    };
+  }, [isAuthenticated, user?.role]);
+
+  const handleCopyPromo = (code) => {
+    navigator.clipboard?.writeText(code).catch(() => {});
+    setCopiedCode(code);
+    setTimeout(() => setCopiedCode((curr) => (curr === code ? '' : curr)), 1600);
+  };
 
   const handleSearch = async () => {
     setSearching(true);
@@ -180,6 +207,44 @@ export default function HomePage() {
             >
               <X className="h-4 w-4" />
             </button>
+          </div>
+        </section>
+      )}
+
+      {isAuthenticated && user?.role !== 'admin' && activeCoupons.length > 0 && (
+        <section
+          aria-label="Active promo coupons"
+          className="flex flex-wrap items-center justify-between gap-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2] px-4 py-3"
+        >
+          <div className="flex items-center gap-2 text-xs font-semibold text-[#181615]">
+            <Tag className="h-3.5 w-3.5 text-[#C84B31]" />
+            <span>Active Box Office Offers</span>
+            <span className="hidden text-[#5C554E] sm:inline">
+              &middot; Click a code to copy &amp; apply at checkout
+            </span>
+          </div>
+          <div className="flex flex-wrap items-center gap-2">
+            {activeCoupons.slice(0, 4).map((coupon) => (
+              <button
+                key={coupon._id || coupon.code}
+                type="button"
+                onClick={() => handleCopyPromo(coupon.code)}
+                title={coupon.description || `Copy promo ${coupon.code}`}
+                className="inline-flex items-center gap-1.5 rounded-full border border-[#C84B31]/35 bg-white px-3 py-1 font-mono text-[11px] font-semibold text-[#181615] transition-colors hover:border-[#C84B31] hover:text-[#C84B31]"
+              >
+                <span className="font-bold text-[#C84B31]">{coupon.code}</span>
+                <span className="text-[#5C554E]">
+                  {coupon.discountType === 'percentage'
+                    ? `${coupon.discountValue}% off`
+                    : `${formatCurrency(coupon.discountValue)} off`}
+                </span>
+                {copiedCode === coupon.code ? (
+                  <Check className="h-3 w-3 text-[#1E4D3B]" />
+                ) : (
+                  <Copy className="h-3 w-3 text-[#8C837A]" />
+                )}
+              </button>
+            ))}
           </div>
         </section>
       )}

@@ -134,6 +134,7 @@ class BookingService {
         userId,
         event,
         subtotal: subtotalPrice,
+        ticketCount,
       });
       discountAmount = discountMeta.discountAmount;
       appliedCouponCode = discountMeta.couponCode;
@@ -179,9 +180,11 @@ class BookingService {
 
     const reservedSeats = normalizedSeats || updatedEvent._assignedSeatNumbers || [];
 
+    let couponRedeemed = false;
     try {
       if (discountMeta && this.couponService) {
         await this.couponService.redeemCoupon(discountMeta.coupon._id);
+        couponRedeemed = true;
       }
 
       const totalPrice = expectedTotalPrice;
@@ -224,6 +227,9 @@ class BookingService {
       }
       return booking;
     } catch (error) {
+      if (couponRedeemed && appliedCouponCode && typeof this.couponService?.releaseCouponUsage === 'function') {
+        await this.couponService.releaseCouponUsage(appliedCouponCode);
+      }
       // Roll back seat decrement and seat labels if creating the booking document fails.
       if (reservedSeats.length > 0) {
         await this.eventRepository.incrementSeats(eventId, ticketCount, reservedSeats);
@@ -300,6 +306,13 @@ class BookingService {
     const cancelledBooking = await this.bookingRepository.markCancelledIfConfirmed(bookingId);
     if (!cancelledBooking) {
       throw new AppError('Booking has already been cancelled', 409);
+    }
+
+    if (
+      cancelledBooking.couponCode &&
+      typeof this.couponService?.releaseCouponUsage === 'function'
+    ) {
+      await this.couponService.releaseCouponUsage(cancelledBooking.couponCode);
     }
 
     if (this.ticketService) {

@@ -18,8 +18,13 @@ const listCoupons = asyncHandler(async (req, res) => {
 });
 
 const listActiveCoupons = asyncHandler(async (req, res) => {
-  const coupons = await couponService.listActivePublicCoupons();
+  const coupons = await couponService.listActivePublicCoupons(req.user?.userId || null);
   res.status(200).json({ success: true, data: coupons });
+});
+
+const updateCoupon = asyncHandler(async (req, res) => {
+  const coupon = await couponService.updateCoupon(req.params.id, req.body);
+  res.status(200).json({ success: true, data: coupon });
 });
 
 const toggleCouponStatus = asyncHandler(async (req, res) => {
@@ -49,6 +54,7 @@ const validateCoupon = asyncHandler(async (req, res) => {
     userId: req.user.userId,
     event,
     subtotal,
+    ticketCount: count,
   });
 
   res.status(200).json({
@@ -67,6 +73,7 @@ const validateCoupon = asyncHandler(async (req, res) => {
 
 module.exports = {
   createCoupon,
+  updateCoupon,
   listCoupons,
   listActiveCoupons,
   toggleCouponStatus,

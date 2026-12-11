@@ -10,10 +10,12 @@ import {
   Tag,
   CheckCircle2,
   X,
+  Sparkles,
 } from 'lucide-react';
 import { couponApi } from '../../api/couponApi';
 import { extractErrorMessage } from '../../api/axiosClient';
 import { formatCurrency } from '../../utils/formatters';
+import { evaluateCouponOffer } from '../../utils/couponUtils';
 
 const PAYMENT_METHODS = [
   { id: 'card', label: 'Card', icon: CreditCard },
@@ -51,13 +53,7 @@ export default function PaymentCheckoutStep({
       .getActive()
       .then((list) => {
         if (!cancelled && Array.isArray(list)) {
-          const matching = list.filter(
-            (c) =>
-              !Array.isArray(c.applicableCategories) ||
-              c.applicableCategories.length === 0 ||
-              c.applicableCategories.includes(event?.category)
-          );
-          setActiveCoupons(matching);
+          setActiveCoupons(list);
         }
       })
       .catch(() => {
@@ -66,11 +62,23 @@ export default function PaymentCheckoutStep({
     return () => {
       cancelled = true;
     };
-  }, [event?.category]);
+  }, []);
 
   const subtotalAmount = event.ticketPrice * ticketCount;
   const discountAmount = appliedCoupon?.discountAmount || 0;
   const totalAmount = Math.max(0, Number((subtotalAmount - discountAmount).toFixed(2)));
+
+  const evaluatedOffers = activeCoupons
+    .map((coupon) => ({
+      coupon,
+      ...evaluateCouponOffer(coupon, { event, ticketCount, subtotal: subtotalAmount }),
+    }))
+    .sort((a, b) => {
+      if (a.eligible !== b.eligible) return a.eligible ? -1 : 1;
+      return b.estimatedSavings - a.estimatedSavings;
+    });
+
+  const bestOffer = evaluatedOffers.find((o) => o.eligible) || null;
 
   const handleApplyCoupon = async (codeToApply) => {
     const rawCode = (codeToApply ?? couponInput).trim().toUpperCase();
@@ -224,23 +232,57 @@ export default function PaymentCheckoutStep({
           </p>
         )}
 
-        {activeCoupons.length > 0 && !appliedCoupon && (
-          <div className="mt-2.5 flex flex-wrap items-center gap-1.5">
-            <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
-              Available:
-            </span>
-            {activeCoupons.slice(0, 4).map((c) => (
-              <button
-                key={c._id || c.code}
-                type="button"
-                onClick={() => handleApplyCoupon(c.code)}
-                className="font-mono rounded border border-[#C84B31]/30 bg-[#FFF4F1] px-2 py-0.5 text-[10px] font-semibold text-[#C84B31] transition-colors hover:bg-[#C84B31] hover:text-white"
-                title={c.description || `Apply ${c.code}`}
-              >
-                {c.code} &middot;{' '}
-                {c.discountType === 'percentage' ? `${c.discountValue}% off` : `₹${c.discountValue} off`}
-              </button>
-            ))}
+        {evaluatedOffers.length > 0 && !appliedCoupon && (
+          <div className="mt-3 space-y-2 border-t border-dashed border-[#E5DDD0] pt-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <span className="text-[10px] font-semibold uppercase tracking-wider text-[#8C837A]">
+                Box Office Promo Offers
+              </span>
+              {bestOffer && (
+                <button
+                  type="button"
+                  disabled={couponApplying}
+                  onClick={() => handleApplyCoupon(bestOffer.coupon.code)}
+                  className="inline-flex items-center gap-1 rounded-full bg-[#1E4D3B] px-2.5 py-0.5 text-[10px] font-semibold text-white transition-colors hover:bg-[#163A2C] disabled:opacity-50"
+                >
+                  <Sparkles className="h-2.5 w-2.5" />
+                  Apply Best Deal (Save {formatCurrency(bestOffer.estimatedSavings)})
+                </button>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 gap-1.5 sm:grid-cols-2">
+              {evaluatedOffers.slice(0, 4).map(({ coupon, eligible, reason, estimatedSavings, discountLabel }) => (
+                <button
+                  key={coupon._id || coupon.code}
+                  type="button"
+                  disabled={!eligible || couponApplying}
+                  onClick={() => eligible && handleApplyCoupon(coupon.code)}
+                  title={coupon.description || discountLabel}
+                  className={`flex items-center justify-between gap-2 rounded-lg border px-2.5 py-2 text-left transition-colors ${
+                    eligible
+                      ? 'border-[#C84B31]/35 bg-[#FFF7F5] hover:border-[#C84B31] hover:bg-[#FFF0EC]'
+                      : 'cursor-not-allowed border-[#E5DDD0] bg-[#FAF7F2] opacity-70'
+                  }`}
+                >
+                  <div className="min-w-0">
+                    <span className="font-mono block text-[11px] font-bold text-[#181615]">
+                      {coupon.code}
+                    </span>
+                    <span className="block truncate text-[10px] text-[#5C554E]">
+                      {eligible ? discountLabel : reason}
+                    </span>
+                  </div>
+                  <span
+                    className={`shrink-0 font-mono text-[10px] font-bold tabular-nums ${
+                      eligible ? 'text-[#1E4D3B]' : 'text-[#8C837A]'
+                    }`}
+                  >
+                    {eligible ? `-₹${estimatedSavings}` : 'Locked'}
+                  </span>
+                </button>
+              ))}
+            </div>
           </div>
         )}
       </div>

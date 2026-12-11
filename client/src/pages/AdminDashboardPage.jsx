@@ -287,7 +287,7 @@ export default function AdminDashboardPage() {
         />
       )}
 
-      {activeTab === 'coupons' && <AdminCouponSection onNotify={setToast} />}
+      {activeTab === 'coupons' && <AdminCouponSection events={events} onNotify={setToast} />}
 
       <EventFormModal
         key={editingEvent?._id || (formOpen ? 'create' : 'closed')}

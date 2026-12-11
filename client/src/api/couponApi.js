@@ -22,6 +22,10 @@ export const couponApi = {
     const { data } = await axiosClient.post('/coupons', payload);
     return data.data;
   },
+  update: async (id, payload) => {
+    const { data } = await axiosClient.patch(`/coupons/${id}`, payload);
+    return data.data;
+  },
   toggleStatus: async (id, isActive) => {
     const { data } = await axiosClient.patch(`/coupons/${id}/status`, { isActive });
     return data.data;

@@ -34,10 +34,21 @@ const couponSchema = new mongoose.Schema(
       default: 0,
       min: [0, 'Minimum order amount cannot be negative'],
     },
+    minTickets: {
+      type: Number,
+      default: 1,
+      min: [1, 'Minimum tickets must be at least 1'],
+    },
     applicableCategories: {
       type: [String],
       default: [],
     },
+    applicableEvents: [
+      {
+        type: mongoose.Schema.Types.ObjectId,
+        ref: 'Event',
+      },
+    ],
     usageLimit: {
       type: Number,
       default: null,
