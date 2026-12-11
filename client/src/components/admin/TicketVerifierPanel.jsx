@@ -18,6 +18,7 @@ import { extractErrorMessage } from '../../api/axiosClient';
 import { formatEventDate } from '../../utils/formatters';
 import QrCameraScanner from './QrCameraScanner';
 import GateSeatMap from './GateSeatMap';
+import GateEventSelector from './GateEventSelector';
 import { decodeQrFromImageFile } from '../../utils/qrDecode';
 
 const VERDICT_META = {
@@ -302,6 +303,20 @@ export default function TicketVerifierPanel({ events = [], onTicketVerified = nu
         </div>
       </div>
 
+      {events.length > 0 && (
+        <div className="mt-4">
+          <GateEventSelector
+            events={events}
+            selectedEventId={selectedEventId}
+            onSelectEvent={(eventId) => {
+              setHighlightedSeat(null);
+              setUserSelectedEventId(eventId);
+            }}
+            gateSummary={gateMap}
+          />
+        </div>
+      )}
+
       <div className="mt-5 grid gap-6 lg:grid-cols-12">
         {/* Left Column: Scanner Console + Verdict + Audit Log */}
         <div className="space-y-4 lg:col-span-5">
@@ -510,34 +525,14 @@ export default function TicketVerifierPanel({ events = [], onTicketVerified = nu
 
         {/* Right Column: Live Event Seat Verification Map */}
         <div className="space-y-3 rounded-xl border border-[#E5DDD0] bg-[#FAF7F2]/60 p-4 lg:col-span-7">
-          <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-dashed border-[#D8CEBE] pb-3">
-            <div>
-              <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
-                <MapPin className="h-3.5 w-3.5 text-[#C84B31]" />
-                Live Event Seat Verification Map
-              </p>
-              <p className="text-[11px] text-[#5C554E]">
-                Spot verified patrons, pending arrivals, voided passes, and empty seats (fake if claimed).
-              </p>
-            </div>
-
-            {events.length > 0 && (
-              <select
-                value={selectedEventId}
-                onChange={(e) => {
-                  setHighlightedSeat(null);
-                  setUserSelectedEventId(e.target.value);
-                }}
-                aria-label="Select event for gate verification map"
-                className="max-w-xs rounded-lg border border-[#D8CEBE] bg-white px-3 py-1.5 text-xs font-semibold text-[#181615] focus:border-[#C84B31] focus:outline-none"
-              >
-                {events.map((ev) => (
-                  <option key={ev._id} value={ev._id}>
-                    {ev.eventCode} · {ev.name}
-                  </option>
-                ))}
-              </select>
-            )}
+          <div className="border-b border-dashed border-[#D8CEBE] pb-3">
+            <p className="inline-flex items-center gap-1.5 font-mono text-[11px] font-semibold uppercase tracking-wider text-[#5C554E]">
+              <MapPin className="h-3.5 w-3.5 text-[#C84B31]" />
+              Live Event Seat Verification Map
+            </p>
+            <p className="text-[11px] text-[#5C554E]">
+              Spot verified patrons, pending arrivals, voided passes, and empty seats (fake if claimed).
+            </p>
           </div>
 
           {gateMapState.error && gateMapState.eventId === selectedEventId && (
