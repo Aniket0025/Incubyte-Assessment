@@ -2,6 +2,18 @@
 
 Full-stack **Event Ticket Booking System** built using the **MERN** stack (MongoDB, Express.js, React, Node.js) with **Tailwind CSS** and **Vite**, developed with **Test-Driven Development (TDD)** and **SOLID** architectural principles.
 
+## Documentation
+
+| Guide | Purpose |
+| --- | --- |
+| [docs/README.md](docs/README.md) | Documentation hub and role-based index |
+| [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) | System topology, 8-layer SOLID backend, React SPA/PWA architecture, MongoDB schemas & security invariants |
+| [docs/API_REFERENCE.md](docs/API_REFERENCE.md) | Complete REST API endpoints, auth/role guards, and error contracts |
+| [docs/SCREENSHOTS.md](docs/SCREENSHOTS.md) | Full 20-screenshot visual tour across Patron and Admin Studio flows |
+| [DEPLOYMENT.md](DEPLOYMENT.md) | Production deployment guide (Render, Vercel, Atlas, Cloudinary, GitHub Actions) |
+| [PRD.md](PRD.md) / [TASKS.md](TASKS.md) | Product Requirements Document & phase-wise roadmap |
+| [AGENTS.md](AGENTS.md) | Engineering, TDD, environment variable, UI, and Git rules |
+
 ---
 
 ## Features & Business Rules
@@ -66,7 +78,12 @@ Full-stack **Event Ticket Booking System** built using the **MERN** stack (Mongo
 │       ├── setup/              # Jest globalSetup/globalTeardown + testDb isolation
 │       ├── unit/               # AuthService, EventService, BookingService, PreferenceService, ReviewService, WaitlistService, SeatSelection, TicketService, AnalyticsService, PaymentService tests
 │       └── integration/        # Supertest API endpoint integration tests
-├── docs/screenshots/           # Application screenshots
+├── docs/                       # Architecture, API Reference, Documentation Hub & Screenshot Gallery
+│   ├── README.md
+│   ├── ARCHITECTURE.md
+│   ├── API_REFERENCE.md
+│   ├── SCREENSHOTS.md
+│   └── screenshots/            # 20 UI screenshots (Patron & Admin Studio workflows)
 └── prompts/                    # Unedited AI chat history exports (mandatory deliverable)
 ```
 
@@ -169,7 +186,38 @@ npm run dev    # Starts Vite SPA on http://localhost:5173
 ---
 
 ## Screenshots
-> Add final UI screenshots (Upcoming Events Dashboard, Reserve Tickets Modal, My Bookings, Admin Studio) into `docs/screenshots/` and embed them here.
+
+Explore the highlights below directly from the repository root, or view all **20 annotated screens** in the [Full Visual Gallery](docs/SCREENSHOTS.md) (all originals are stored in [`docs/screenshots/`](docs/screenshots/)).
+
+### Patron Experience
+
+| Landing & Demo Entry (`/`) | Sign-In & Quick Demo Cards (`/login`) |
+| --- | --- |
+| ![Landing Page](<docs/screenshots/Screenshot From 2026-12-12 10-45-58.png>) | ![Sign In Page](<docs/screenshots/Screenshot From 2026-12-12 10-51-06.png>) |
+
+| Upcoming Events & Promo Offers | Season Calendar & Playbill (`/calendar`) |
+| --- | --- |
+| ![Upcoming Events Dashboard](<docs/screenshots/Screenshot From 2026-12-12 10-46-18.png>) | ![Season Calendar](<docs/screenshots/Screenshot From 2026-12-12 10-47-21.png>) |
+
+| Interactive Seat Map Selection | Simulated Checkout & Coupons |
+| --- | --- |
+| ![Seat Selection Modal](<docs/screenshots/Screenshot From 2026-12-12 10-46-41.png>) | ![Simulated Checkout](<docs/screenshots/Screenshot From 2026-12-12 10-46-53.png>) |
+
+| My Bookings & Payment Ledger (`/bookings`) | Fullscreen Gate Scan QR Pass |
+| --- | --- |
+| ![My Bookings](<docs/screenshots/Screenshot From 2026-12-12 10-47-50.png>) | ![Fullscreen QR Pass](<docs/screenshots/Screenshot From 2026-12-12 10-47-59.png>) |
+
+### Admin Studio (`/admin`)
+
+| Analytics & Telemetry Overview | Events & Inventory Management |
+| --- | --- |
+| ![Admin Analytics](<docs/screenshots/Screenshot From 2026-12-12 10-48-29.png>) | ![Admin Inventory](<docs/screenshots/Screenshot From 2026-12-12 10-48-49.png>) |
+
+| Live Camera Gate QR Verifier & Seat Map | Promo Coupons & Discounts Studio |
+| --- | --- |
+| ![Admin QR Verifier](<docs/screenshots/Screenshot From 2026-12-12 10-50-21.png>) | ![Admin Promo Coupons](<docs/screenshots/Screenshot From 2026-12-12 10-50-39.png>) |
+
+> See all 20 screens (including Wishlist & Favorites, Waitlist & Seat Alerts, Digital Passes modal, Revenue Charts, Show Readiness, and Duplicate-Scan Denial Audit Log) in **[docs/SCREENSHOTS.md](docs/SCREENSHOTS.md)**.
 
 ---
 
