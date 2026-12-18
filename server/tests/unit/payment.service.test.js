@@ -96,6 +96,45 @@ describe('PaymentService (Unit)', () => {
       expect(mockPaymentRepo.create).not.toHaveBeenCalled();
     });
 
+    it('rejects payment simulation when ticket count exceeds maximum 5 tickets', async () => {
+      await expect(
+        paymentService.simulatePayment('user-1', {
+          eventId: 'evt-1',
+          tickets: 6,
+          method: 'card',
+          cardLast4: '4242',
+        })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mockPaymentRepo.create).not.toHaveBeenCalled();
+    });
+
+    it('rejects payment simulation when cumulative confirmed tickets for user & event exceed 5', async () => {
+      const mockBookingRepo = {
+        countConfirmedTicketsByUserAndEvent: jest.fn().mockResolvedValue(4),
+      };
+      const scopedPaymentService = new PaymentService(
+        mockPaymentRepo,
+        mockEventRepo,
+        mockBookingRepo
+      );
+      mockEventRepo.findById.mockResolvedValue({
+        _id: 'evt-1',
+        dateTime: futureDate,
+        ticketPrice: 50,
+        seatsAvailable: 10,
+      });
+
+      await expect(
+        scopedPaymentService.simulatePayment('user-1', {
+          eventId: 'evt-1',
+          tickets: 2,
+          method: 'card',
+          cardLast4: '4242',
+        })
+      ).rejects.toMatchObject({ statusCode: 400 });
+      expect(mockPaymentRepo.create).not.toHaveBeenCalled();
+    });
+
     it('rejects past events with 400', async () => {
       mockEventRepo.findById.mockResolvedValue({
         _id: 'evt-past',

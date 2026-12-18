@@ -1,5 +1,9 @@
 const AppError = require('../utils/AppError');
 const {
+  assertSingleBookingLimit,
+  assertUserEventTicketLimit,
+} = require('../utils/bookingLimit.util');
+const {
   generateSeatMap,
   normalizeSeatNumbers,
   assertSeatsWithinCapacity,
@@ -111,6 +115,7 @@ class BookingService {
     } else {
       this.assertPositiveInteger(ticketCount, 'tickets');
     }
+    assertSingleBookingLimit(ticketCount);
 
     const event = await this.eventRepository.findById(eventId);
     if (!event) {
@@ -121,6 +126,8 @@ class BookingService {
     if (new Date(event.dateTime) <= now) {
       throw new AppError('Cannot book tickets for an event that has already started', 400);
     }
+
+    await assertUserEventTicketLimit(this.bookingRepository, userId, eventId, ticketCount);
 
     const subtotalPrice = Number((event.ticketPrice * ticketCount).toFixed(2));
     let discountAmount = 0;

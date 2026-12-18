@@ -65,6 +65,20 @@ class BookingRepository {
   }
 
   /**
+   * Count total confirmed tickets already held by a user for a specific event.
+   * @param {string} userId
+   * @param {string} eventId
+   * @returns {Promise<number>}
+   */
+  async countConfirmedTicketsByUserAndEvent(userId, eventId) {
+    const bookings = await Booking.find(
+      { user: userId, event: eventId, status: 'confirmed' },
+      { tickets: 1, _id: 0 }
+    ).lean();
+    return bookings.reduce((sum, booking) => sum + (booking.tickets || 0), 0);
+  }
+
+  /**
    * Collect all unique seat numbers currently reserved by confirmed bookings for an event.
    * @param {string} eventId
    * @returns {Promise<string[]>}

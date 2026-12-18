@@ -98,4 +98,62 @@ describe('BookTicketModal', () => {
       screen.getByText(/seat\(s\) a2 were already booked and deselected\./i)
     ).toBeInTheDocument();
   });
+
+  it('caps quantity mode and seat map selection at 5 tickets maximum', async () => {
+    const plentyEvent = { ...sampleEvent, seatsAvailable: 20 };
+
+    const { rerender } = render(
+      <BookTicketModal
+        event={plentyEvent}
+        isOpen
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        isSubmitting={false}
+        error=""
+      />
+    );
+
+    const increaseBtn = screen.getByRole('button', { name: /increase ticket count/i });
+    for (let i = 0; i < 7; i += 1) {
+      fireEvent.click(increaseBtn);
+    }
+    expect(screen.getByLabelText(/number of tickets/i)).toHaveValue(5);
+    expect(increaseBtn).toBeDisabled();
+
+    vi.spyOn(eventApi, 'getSeatMap').mockResolvedValueOnce({
+      eventId: 'evt-1',
+      seatsAvailable: 20,
+      seats: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'].map((seatNumber, index) => ({
+        seatNumber,
+        row: 'A',
+        number: index + 1,
+        status: 'available',
+      })),
+    });
+
+    rerender(
+      <BookTicketModal
+        event={{ ...plentyEvent, _id: 'evt-2' }}
+        isOpen
+        onClose={vi.fn()}
+        onConfirm={vi.fn()}
+        isSubmitting={false}
+        error=""
+      />
+    );
+
+    const seatA1 = await screen.findByRole('button', { name: /seat a1 \(available\)/i });
+    fireEvent.click(seatA1);
+    fireEvent.click(screen.getByRole('button', { name: /seat a2 \(available\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /seat a3 \(available\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /seat a4 \(available\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /seat a5 \(available\)/i }));
+    fireEvent.click(screen.getByRole('button', { name: /seat a6 \(available\)/i }));
+
+    expect(screen.getByRole('button', { name: /seat a6 \(available\)/i })).toHaveAttribute(
+      'aria-pressed',
+      'false'
+    );
+    expect(screen.getByText(/up to 5 seats per booking/i)).toBeInTheDocument();
+  });
 });

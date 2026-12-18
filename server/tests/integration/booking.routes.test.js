@@ -113,6 +113,44 @@ describe('Booking & Seat Endpoints (/api/events/:id/* & /api/bookings/*)', () =>
       expect(refreshedEvent.seatsAvailable).toBe(10);
     });
 
+    it('enforces max 5 tickets per booking and per user per event (restoring allowance on cancel)', async () => {
+      const overSingleRes = await request(app)
+        .post(`/api/events/${upcomingEvent._id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 6 });
+      expect(overSingleRes.status).toBe(400);
+
+      const overSeatsRes = await request(app)
+        .post(`/api/events/${upcomingEvent._id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ seatNumbers: ['A1', 'A2', 'A3', 'A4', 'A5', 'A6'] });
+      expect(overSeatsRes.status).toBe(400);
+
+      const firstRes = await request(app)
+        .post(`/api/events/${upcomingEvent._id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 3 });
+      expect(firstRes.status).toBe(201);
+
+      const secondOverRes = await request(app)
+        .post(`/api/events/${upcomingEvent._id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 3 });
+      expect(secondOverRes.status).toBe(400);
+
+      // Cancel first booking -> quota frees up so user can book 5
+      await request(app)
+        .post(`/api/bookings/${firstRes.body.data._id}/cancel`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .expect(200);
+
+      const afterCancelRes = await request(app)
+        .post(`/api/events/${upcomingEvent._id}/book`)
+        .set('Authorization', `Bearer ${userOneToken}`)
+        .send({ tickets: 5 });
+      expect(afterCancelRes.status).toBe(201);
+    });
+
     it('rejects booking a past event with 400', async () => {
       const res = await request(app)
         .post(`/api/events/${pastEvent._id}/book`)

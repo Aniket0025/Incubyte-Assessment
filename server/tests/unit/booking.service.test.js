@@ -61,7 +61,7 @@ describe('BookingService (Unit)', () => {
       expect(booking.totalPrice).toBe(225);
     });
 
-    it.each([0, -2, 1.5, NaN, '2', null])(
+    it.each([0, -2, 1.5, NaN, '2', null, 6])(
       'rejects invalid ticket count (%p) without touching seatsAvailable',
       async (invalidTickets) => {
         await expect(
@@ -72,6 +72,24 @@ describe('BookingService (Unit)', () => {
         expect(mockBookingRepo.create).not.toHaveBeenCalled();
       }
     );
+
+    it('rejects booking when user already holds confirmed tickets totaling over 5 for the event', async () => {
+      mockBookingRepo.countConfirmedTicketsByUserAndEvent = jest.fn().mockResolvedValue(3);
+      mockEventRepo.findById.mockResolvedValue({
+        _id: 'evt-1',
+        ticketPrice: 50,
+        seatsAvailable: 20,
+        dateTime: futureDate,
+      });
+
+      await expect(
+        bookingService.bookTickets('user-1', 'evt-1', 3)
+      ).rejects.toMatchObject({
+        statusCode: 400,
+      });
+      expect(mockEventRepo.decrementSeatsIfAvailable).not.toHaveBeenCalled();
+      expect(mockBookingRepo.create).not.toHaveBeenCalled();
+    });
 
     it('rejects booking a past event with 400 and does not change seats', async () => {
       mockEventRepo.findById.mockResolvedValue({

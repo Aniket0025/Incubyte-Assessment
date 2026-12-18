@@ -9,6 +9,8 @@ import { paymentApi } from '../../api/paymentApi';
 import { extractErrorMessage } from '../../api/axiosClient';
 import { formatCurrency, formatEventDate } from '../../utils/formatters';
 
+const MAX_TICKETS_PER_BOOKING = 5;
+
 export default function BookTicketModal({
   event,
   isOpen,
@@ -117,7 +119,7 @@ export default function BookTicketModal({
 
   if (!event) return null;
 
-  const maxSeats = Math.max(1, event.seatsAvailable || 1);
+  const maxSeats = Math.min(MAX_TICKETS_PER_BOOKING, Math.max(1, event.seatsAvailable || 1));
   const activeCount = mode === 'map' ? selectedSeats.length : tickets;
   const totalPrice = event.ticketPrice * activeCount;
 
@@ -132,6 +134,10 @@ export default function BookTicketModal({
   const handleToggleSeat = (seatNumber) => {
     if (bookedSeatSet.has(seatNumber)) {
       setSeatNotice(`Seat ${seatNumber} is already booked and cannot be selected.`);
+      return;
+    }
+    if (!selectedSeats.includes(seatNumber) && selectedSeats.length >= MAX_TICKETS_PER_BOOKING) {
+      setSeatNotice(`You can select up to ${MAX_TICKETS_PER_BOOKING} seats per booking.`);
       return;
     }
     setSeatNotice('');
@@ -287,12 +293,17 @@ export default function BookTicketModal({
             />
           ) : (
             <div>
-              <label
-                htmlFor="ticket-count"
-                className="block text-xs font-semibold uppercase tracking-wider text-[#5C554E]"
-              >
-                Number of Tickets
-              </label>
+              <div className="flex items-center justify-between gap-2">
+                <label
+                  htmlFor="ticket-count"
+                  className="block text-xs font-semibold uppercase tracking-wider text-[#5C554E]"
+                >
+                  Number of Tickets
+                </label>
+                <span className="font-mono text-[11px] text-[#5C554E]">
+                  Max {MAX_TICKETS_PER_BOOKING} per booking
+                </span>
+              </div>
               <div className="mt-2 flex items-center gap-3">
                 <button
                   type="button"

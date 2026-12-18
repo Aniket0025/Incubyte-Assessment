@@ -1,6 +1,10 @@
 const crypto = require('crypto');
 const AppError = require('../utils/AppError');
 const {
+  assertSingleBookingLimit,
+  assertUserEventTicketLimit,
+} = require('../utils/bookingLimit.util');
+const {
   normalizeSeatNumbers,
   assertSeatsWithinCapacity,
   resolveEventBookedSeats,
@@ -77,6 +81,7 @@ class PaymentService {
     }
 
     const ticketCount = normalizedSeats ? normalizedSeats.length : this.resolveTicketCount(payload);
+    assertSingleBookingLimit(ticketCount);
     const event = await this.eventRepository.findById(payload.eventId);
     if (!event) {
       throw new AppError('Event not found', 404);
@@ -85,6 +90,8 @@ class PaymentService {
     if (new Date(event.dateTime) <= new Date()) {
       throw new AppError('Cannot process payment for an event that has already started', 400);
     }
+
+    await assertUserEventTicketLimit(this.bookingRepository, userId, payload.eventId, ticketCount);
 
     if (event.seatsAvailable < ticketCount) {
       throw new AppError('Not enough seats available for this payment', 409);
