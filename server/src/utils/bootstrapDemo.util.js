@@ -9,6 +9,7 @@ const Payment = require('../models/Payment');
 const Ticket = require('../models/Ticket');
 const Review = require('../models/Review');
 const WaitlistEntry = require('../models/WaitlistEntry');
+const Notification = require('../models/Notification');
 const TicketRepository = require('../repositories/ticket.repository');
 const BookingRepository = require('../repositories/booking.repository');
 const TicketService = require('../services/ticket.service');
@@ -100,6 +101,26 @@ const getSampleEvents = (adminId) => [
     seatsAvailable: 7,
     createdBy: adminId,
   },
+  {
+    eventCode: 'CON-2026-30',
+    name: 'Indie Jazz & Vinyl Evening',
+    venue: 'Bluefrog Listening Room, Pune',
+    category: 'concert',
+    dateTime: daysFromNow(35, 20),
+    ticketPrice: 700,
+    seatsAvailable: 42,
+    createdBy: adminId,
+  },
+  {
+    eventCode: 'THE-2026-32',
+    name: 'Monsoon Stories — One-Act Showcase',
+    venue: 'Ranga Shankara, Bengaluru',
+    category: 'theatre',
+    dateTime: daysFromNow(40, 18),
+    ticketPrice: 450,
+    seatsAvailable: 36,
+    createdBy: adminId,
+  },
 ];
 
 const getSampleCoupons = (adminId) => [
@@ -136,6 +157,19 @@ const getSampleCoupons = (adminId) => [
     maxDiscountAmount: 750,
     minOrderAmount: 0,
     minTickets: 2,
+    perUserLimit: 2,
+    isActive: true,
+    createdBy: adminId,
+  },
+  {
+    code: 'THEATRE100',
+    description: 'Flat ₹100 off on theatre & stage productions',
+    discountType: 'fixed',
+    discountValue: 100,
+    maxDiscountAmount: null,
+    minOrderAmount: 400,
+    minTickets: 1,
+    applicableCategories: ['theatre'],
     perUserLimit: 2,
     isActive: true,
     createdBy: adminId,
@@ -236,6 +270,56 @@ const createSeedBooking = async ({
   return booking;
 };
 
+const createSeedCancelledBooking = async ({ user, event, seatNumbers, ticketService }) => {
+  const ticketsCount = seatNumbers.length;
+  const totalPrice = Number((event.ticketPrice * ticketsCount).toFixed(2));
+  const transactionId = `PAY-${crypto.randomBytes(4).toString('hex').toUpperCase()}`;
+  const paidAt = new Date(Date.now() - 4 * 60 * 60 * 1000);
+  const refundedAt = new Date(Date.now() - 60 * 60 * 1000);
+
+  const payment = await Payment.create({
+    user: user._id,
+    event: event._id,
+    subtotalAmount: totalPrice,
+    discountAmount: 0,
+    amount: totalPrice,
+    currency: 'INR',
+    method: 'wallet',
+    maskedDetails: 'Marquee Wallet (•••• 9104)',
+    transactionId,
+    status: 'refunded',
+    refundedAt,
+  });
+
+  const booking = await Booking.create({
+    user: user._id,
+    event: event._id,
+    tickets: ticketsCount,
+    seatNumbers,
+    subtotalPrice: totalPrice,
+    discountAmount: 0,
+    totalPrice,
+    payment: {
+      paymentId: payment._id,
+      transactionId: payment.transactionId,
+      method: payment.method,
+      maskedDetails: payment.maskedDetails,
+      paymentStatus: 'refunded',
+      paidAt,
+      refundedAt,
+    },
+    bookedAt: paidAt,
+    status: 'cancelled',
+    cancelledAt: refundedAt,
+  });
+
+  await Payment.findByIdAndUpdate(payment._id, { booking: booking._id });
+  await ticketService.issueTicketsForBooking(booking, event, user._id);
+  await Ticket.updateMany({ booking: booking._id }, { status: 'cancelled' });
+
+  return booking;
+};
+
 /**
  * Idempotently feed events, promo coupons, sample bookings/QR tickets, reviews,
  * waitlist entries, and saved wishlist/favorites into MongoDB.
@@ -279,10 +363,10 @@ const bootstrapDemoData = async () => {
   });
   const primaryPatron = patronDoc || secondaryPatron;
 
-  // 3. Seed realistic bookings, payments & signed QR passes only if none exist yet
+  // 3. Seed realistic bookings, payments & signed QR passes
+  const ticketService = new TicketService(new TicketRepository(), new BookingRepository());
   const bookingCount = await Booking.countDocuments();
   if (bookingCount === 0) {
-    const ticketService = new TicketService(new TicketRepository(), new BookingRepository());
     const concert = eventsByCode.get('CON-2026-01');
     const summit = eventsByCode.get('CNF-2026-04');
     const sports = eventsByCode.get('SPT-2026-12');
@@ -333,90 +417,162 @@ const bootstrapDemoData = async () => {
     }
   }
 
-  // 4. Seed initial reviews & rating stats if empty
-  const reviewCount = await Review.countDocuments();
-  if (reviewCount === 0) {
-    const concert = eventsByCode.get('CON-2026-01');
-    const summit = eventsByCode.get('CNF-2026-04');
-    const theatre = eventsByCode.get('THE-2026-09');
-
-    const seedReviews = [
-      concert && {
-        event: concert._id,
-        user: secondaryPatron._id,
-        rating: 5,
-        title: 'Stunning hall acoustics',
-        comment:
-          'Every brass solo echoed cleanly across the conservatory. QR gate check-in took under three seconds.',
-      },
-      concert && {
-        event: concert._id,
-        user: primaryPatron._id,
-        rating: 5,
-        title: 'Seamless front-row seat booking',
-        comment:
-          'Picking exact A1 & A2 seats on the map and applying MARQUEE20 made checkout effortless.',
-      },
-      summit && {
-        event: summit._id,
-        user: secondaryPatron._id,
-        rating: 4,
-        title: 'Insightful systems engineering tracks',
-        comment:
-          'Great keynote lineup on clean architecture and reliable distributed deployments.',
-      },
-      theatre && {
-        event: theatre._id,
-        user: primaryPatron._id,
-        rating: 5,
-        title: 'Intimate and memorable staging',
-        comment:
-          'Prithvi Repertory keeps every seat close to the stage. Grab the last few seats before it sells out.',
-      },
-    ].filter(Boolean);
-
-    for (const rev of seedReviews) {
-      await Review.findOneAndUpdate(
-        { event: rev.event, user: rev.user },
-        { $setOnInsert: rev },
-        { upsert: true }
-      );
-    }
-
-    // Recompute averageRating and reviewCount accurately for seeded events
-    const stats = await Review.aggregate([
-      {
-        $group: {
-          _id: '$event',
-          reviewCount: { $sum: 1 },
-          averageRating: { $avg: '$rating' },
-        },
-      },
-    ]);
-    for (const row of stats) {
-      await Event.findByIdAndUpdate(row._id, {
-        reviewCount: row.reviewCount,
-        averageRating: Math.round(row.averageRating * 10) / 10,
+  // Ensure demo confirmed booking on Indie Jazz & sample cancelled/refunded booking on Monsoon Stories
+  const indieJazz = eventsByCode.get('CON-2026-30');
+  if (indieJazz && indieJazz.seatsAvailable >= 2) {
+    const hasJazzBooking = await Booking.exists({ event: indieJazz._id });
+    if (!hasJazzBooking) {
+      await createSeedBooking({
+        user: primaryPatron,
+        event: indieJazz,
+        seatNumbers: ['C1', 'C2'],
+        method: 'wallet',
+        maskedDetails: 'Marquee Wallet (•••• 9104)',
+        couponCode: 'MARQUEE20',
+        discountAmount: 280,
+        checkInFirst: false,
+        adminDoc: fallbackAdmin,
+        ticketService,
       });
     }
   }
 
-  // 5. Seed waitlist request on sold-out concert if none exist
-  const soldOutConcert = eventsByCode.get('CON-2026-15');
-  if (soldOutConcert && (await WaitlistEntry.countDocuments()) === 0) {
-    await WaitlistEntry.create({
-      event: soldOutConcert._id,
+  const monsoonStories = eventsByCode.get('THE-2026-32');
+  if (monsoonStories) {
+    const hasCancelledSample = await Booking.exists({ status: 'cancelled' });
+    if (!hasCancelledSample) {
+      await createSeedCancelledBooking({
+        user: primaryPatron,
+        event: monsoonStories,
+        seatNumbers: ['B1'],
+        ticketService,
+      });
+    }
+  }
+
+  // 4. Seed initial reviews & rating stats idempotently
+  const concert = eventsByCode.get('CON-2026-01');
+  const summit = eventsByCode.get('CNF-2026-04');
+  const theatre = eventsByCode.get('THE-2026-09');
+
+  const seedReviews = [
+    concert && {
+      event: concert._id,
+      user: secondaryPatron._id,
+      rating: 5,
+      title: 'Stunning hall acoustics',
+      comment:
+        'Every brass solo echoed cleanly across the conservatory. QR gate check-in took under three seconds.',
+    },
+    concert && {
+      event: concert._id,
       user: primaryPatron._id,
-      ticketsRequested: 2,
-      status: 'waiting',
+      rating: 5,
+      title: 'Seamless front-row seat booking',
+      comment:
+        'Picking exact A1 & A2 seats on the map and applying MARQUEE20 made checkout effortless.',
+    },
+    summit && {
+      event: summit._id,
+      user: secondaryPatron._id,
+      rating: 4,
+      title: 'Insightful systems engineering tracks',
+      comment:
+        'Great keynote lineup on clean architecture and reliable distributed deployments.',
+    },
+    theatre && {
+      event: theatre._id,
+      user: primaryPatron._id,
+      rating: 5,
+      title: 'Intimate and memorable staging',
+      comment:
+        'Prithvi Repertory keeps every seat close to the stage. Grab the last few seats before it sells out.',
+    },
+    indieJazz && {
+      event: indieJazz._id,
+      user: secondaryPatron._id,
+      rating: 5,
+      title: 'Warm vinyl atmosphere',
+      comment: 'Cozy seating, crisp sax sets, and fast QR entry at the door.',
+    },
+    monsoonStories && {
+      event: monsoonStories._id,
+      user: primaryPatron._id,
+      rating: 4,
+      title: 'Sharp writing and direction',
+      comment: 'Three tight one-act plays with memorable performances.',
+    },
+  ].filter(Boolean);
+
+  for (const rev of seedReviews) {
+    await Review.findOneAndUpdate(
+      { event: rev.event, user: rev.user },
+      { $setOnInsert: rev },
+      { upsert: true }
+    );
+  }
+
+  // Recompute averageRating and reviewCount accurately for seeded events
+  const stats = await Review.aggregate([
+    {
+      $group: {
+        _id: '$event',
+        reviewCount: { $sum: 1 },
+        averageRating: { $avg: '$rating' },
+      },
+    },
+  ]);
+  for (const row of stats) {
+    await Event.findByIdAndUpdate(row._id, {
+      reviewCount: row.reviewCount,
+      averageRating: Math.round(row.averageRating * 10) / 10,
     });
   }
 
-  // 6. Seed starter wishlist/favorites on primary demo patron if empty
+  // 5. Seed waitlist queue entries on sold-out concert idempotently
+  const soldOutConcert = eventsByCode.get('CON-2026-15');
+  if (soldOutConcert) {
+    await WaitlistEntry.findOneAndUpdate(
+      { event: soldOutConcert._id, user: primaryPatron._id },
+      {
+        $setOnInsert: {
+          event: soldOutConcert._id,
+          user: primaryPatron._id,
+          ticketsRequested: 2,
+          status: 'waiting',
+        },
+      },
+      { upsert: true }
+    );
+    await WaitlistEntry.findOneAndUpdate(
+      { event: soldOutConcert._id, user: secondaryPatron._id },
+      {
+        $setOnInsert: {
+          event: soldOutConcert._id,
+          user: secondaryPatron._id,
+          ticketsRequested: 1,
+          status: 'waiting',
+        },
+      },
+      { upsert: true }
+    );
+  }
+
+  // 6. Seed an initial seat-availability alert if none exist
+  if (theatre && (await Notification.countDocuments()) === 0) {
+    await Notification.create({
+      user: primaryPatron._id,
+      event: theatre._id,
+      type: 'waitlist_available',
+      title: `Seats opened for ${theatre.name}`,
+      message: `${theatre.seatsAvailable} seats are now open for ${theatre.eventCode}. Book before they sell out.`,
+      seatsAvailable: theatre.seatsAvailable,
+      read: false,
+    });
+  }
+
+  // 7. Seed starter wishlist/favorites on primary demo patron if empty
   const refreshedPatron = await User.findById(primaryPatron._id);
-  const concert = eventsByCode.get('CON-2026-01');
-  const theatre = eventsByCode.get('THE-2026-09');
-  const summit = eventsByCode.get('CNF-2026-04');
   if (
     refreshedPatron &&
     refreshedPatron.wishlist.length === 0 &&
